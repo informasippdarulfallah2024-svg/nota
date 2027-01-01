@@ -118,6 +118,10 @@ textarea.kotak{min-height:76px;resize:vertical}
 .pilih-toko select{font-weight:600;color:var(--ink);min-width:0;text-overflow:ellipsis}
 .pilih-toko.penuh{max-width:none}
 
+/* Isian tambahan per jenis nota */
+.rinci{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px 16px;padding-top:16px}
+.rinci .isian{margin:0}
+
 /* Pengaturan */
 .atur{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:start}
 .panel{background:#fff;padding:24px 26px}
@@ -238,6 +242,17 @@ form[inert]{opacity:.6}
 .m-tebal .s-kepala-item td{font-weight:700}
 .m-ringkas{line-height:1.2}.m-ringkas .s-nama{font-size:11pt}
 .m-ringkas hr{margin:.8mm 0}
+/* Data pelanggan atau layanan, misalnya nomor meter dan token */
+.s-rinci{table-layout:fixed}.s-rinci td:first-child{width:40%;padding-right:2mm}
+.kecil .s-rinci td+td{text-align:right}
+.kecil .s-judul{font:700 10pt/1.25 var(--huruf);color:#000;margin:1mm 0}
+.s-besar{border:1px solid #000;text-align:center;padding:1mm;margin:1.5mm 0!important;break-inside:avoid}
+.s-besar b{display:block;text-wrap:balance;font-size:1.5em;line-height:1.25}
+.s-besar.s-token b{font-family:Consolas,"Courier New",monospace}
+.lebar .s-data{border:1px solid var(--garis);padding:2mm 3mm;margin-bottom:3mm!important;break-inside:avoid}
+.lebar .s-data .s-judul{font-size:12pt;margin-bottom:1mm}
+.m-ritel{font-family:Consolas,"Courier New",monospace}.struk.m-ritel .s-nama{font-family:inherit}
+.m-restoran .s-besar{border-width:2px}.m-restoran .s-besar b{font-size:2em}
 /* Pemilih model bergambar */
 .galeri{border:0;margin:0 0 18px;padding:0;min-width:0}
 .galeri legend{font-weight:600;margin-bottom:8px;padding:0}
@@ -409,8 +424,10 @@ main{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env
         <label for="tgl">Tanggal</label><input class="garis" type="date" id="tgl" required>
         <label for="kepada">Kepada</label><input class="garis" id="kepada" maxlength="80" placeholder="Nama pembeli">
         <label for="telp">No. WA</label><input class="garis" id="telp" type="tel" maxlength="20" placeholder="Boleh kosong">
+        <label for="jenis">Jenis nota</label><select class="garis" id="jenis"></select>
       </div>
     </div>
+    <div class="rinci" id="rinci" role="group" aria-label="Data tambahan" hidden></div>
     <div class="brs kepala" aria-hidden="true"><span>Banyak</span><span>Satuan</span><span>Nama barang</span><span class="angka">Harga</span><span class="angka">Jumlah</span><span></span></div>
     <div id="baris"></div>
     <datalist id="dlBarang"></datalist>
@@ -431,7 +448,7 @@ main{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env
         <span>Subtotal</span><output class="angka" id="oSub"></output>
         <label for="diskon">Diskon</label><div class="pasangan"><select class="garis" id="diskonJenis" aria-label="Jenis diskon"><option value="rp">Rp</option><option value="persen">%</option></select><input class="garis angka" id="diskon" inputmode="decimal" placeholder="0"></div>
         <label for="ppn">PPN (%)</label><input class="garis angka" id="ppn" inputmode="decimal" placeholder="0">
-        <label for="ongkir">Ongkir / biaya lain</label><input class="garis angka uang" id="ongkir" inputmode="numeric" placeholder="0">
+        <label for="ongkir" id="lOngkir">Ongkir / biaya lain</label><input class="garis angka uang" id="ongkir" inputmode="numeric" placeholder="0">
         <span class="total">Total</span><output class="angka total" id="oTotal"></output>
         <label for="metode">Pembayaran</label><select class="garis" id="metode"><option>Tunai</option><option>Transfer</option><option>QRIS</option><option>Belum lunas</option></select>
         <label for="bayar" id="lBayar">Uang diterima</label><input class="garis angka uang" id="bayar" inputmode="numeric">
@@ -478,7 +495,7 @@ main{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env
       <label class="isian"><span>Warna nota</span><input class="kotak" type="color" id="tWarna"><small> Warna terlalu muda digelapkan agar tetap terbaca.</small></label>
       <h2>Model nota</h2>
       <fieldset class="galeri"><legend>Untuk kertas A5 dan A4</legend><div id="galModel"></div></fieldset>
-      <fieldset class="galeri"><legend>Untuk printer struk</legend><div id="galModelStruk"></div></fieldset>
+      <fieldset class="galeri"><legend>Untuk printer struk</legend><p class="bantu" style="margin:0 0 10px">Jika Jenis nota di halaman Buat nota diisi, misalnya Token listrik, model struknya menyesuaikan otomatis.</p><div id="galModelStruk"></div></fieldset>
       <h2>Isi nota</h2>
       <label class="isian"><span>Pesan penutup</span><textarea class="kotak" id="tPesan" maxlength="200"></textarea></label>
       <div class="dua">
@@ -590,7 +607,34 @@ $("tanyaTidak").onclick = () => $("dlgTanya").close("");
 const KUNCI_TOKEN = "notaToko.token", KUNCI_DRAF = "notaToko.online.draf";
 const KERTAS = {A5: "A5 (nota biasa)", A4: "A4", mm80: "Struk 80 mm", mm58: "Struk 58 mm"};
 const MODEL = {klasik: "Klasik", modern: "Modern", minimalis: "Minimalis", faktur: "Faktur", buku: "Buku nota", kuitansi: "Kuitansi"};
-const MODEL_STRUK = {standar: "Standar", ringkas: "Ringkas", tebal: "Tebal"};
+const MODEL_STRUK = {standar: "Standar", ringkas: "Ringkas", tebal: "Tebal", ritel: "Ritel", restoran: "Restoran", listrik: "Listrik", telepon: "Telepon / pulsa", air: "Air", laundry: "Laundry", bengkel: "Bengkel"};
+// Model struk layanan: judul bawaan dan data yang dicetak besar.
+const LAYANAN = {restoran: ["", "meja"], listrik: ["Struk pembayaran listrik", "token"], telepon: ["Struk pulsa dan telepon", "nomor"], air: ["Struk pembayaran air", ""], laundry: ["Tanda terima laundry", "selesai"], bengkel: ["Nota servis", "polisi"]};
+// Jenis nota menentukan isian tambahan, judul, dan model struknya. Menambah jenis cukup di sini.
+const REF = {ref: "No. referensi"}, ADMIN = "Biaya admin";
+const JENIS = {
+  umum: {nama: "Umum", isian: {}},
+  token: {nama: "Token listrik", model: "listrik", judul: "Struk token listrik", barang: "Token listrik", biaya: ADMIN, isian: {idpel: "No. meter / ID pelanggan", tarif: "Tarif / daya", kwh: "Jumlah kWh", token: "Nomor token", ...REF}},
+  listrik: {nama: "Tagihan listrik", model: "listrik", judul: "Struk tagihan listrik", barang: "Tagihan listrik", biaya: ADMIN, isian: {idpel: "ID pelanggan", tarif: "Tarif / daya", periode: "Periode", meter: "Stand meter", ...REF}},
+  pulsa: {nama: "Pulsa / paket data", model: "telepon", judul: "Struk pulsa dan paket data", barang: "Pulsa", biaya: ADMIN, isian: {nomor: "Nomor HP", operator: "Operator / paket", sn: "SN / no. referensi"}},
+  telepon: {nama: "Telepon / internet", model: "telepon", judul: "Struk telepon dan internet", barang: "Tagihan telepon / internet", biaya: ADMIN, isian: {nomor: "Nomor pelanggan", layanan: "Layanan", periode: "Periode", ...REF}},
+  air: {nama: "Tagihan air", model: "air", judul: "Struk tagihan air", barang: "Tagihan air", biaya: ADMIN, isian: {idpel: "ID pelanggan", periode: "Periode", meter: "Stand meter", pakai: "Pemakaian (m\u00b3)", ...REF}},
+  restoran: {nama: "Restoran / kafe", model: "restoran", judul: "", isian: {meja: "Meja / antrean", tamu: "Jumlah tamu", saji: "Penyajian"}},
+  laundry: {nama: "Laundry", model: "laundry", judul: "Tanda terima laundry", isian: {layanan: "Layanan", selesai: "Perkiraan selesai", rak: "Rak / kode"}},
+  bengkel: {nama: "Bengkel / servis", model: "bengkel", judul: "Nota servis", isian: {polisi: "No. polisi", kendaraan: "Kendaraan / barang", km: "Kilometer", mekanik: "Mekanik"}}
+};
+const jenisSah = v => typeof v === "string" && Object.hasOwn(JENIS, v) ? v : "umum";
+const labelBiaya = n => JENIS[jenisSah(n.jenis)].biaya || "Ongkir / biaya lain";
+// Isian yang terisi, sesuai urutan di JENIS. Token 20 angka dipisah per empat angka.
+const daftarRinci = n => Object.entries(JENIS[jenisSah(n.jenis)].isian).map(([k, label]) => {
+  const isi = (n.rinci && n.rinci[k] || "").trim(), angka = isi.replace(/[\s-]/g, "");
+  return {k, label, isi: k === "token" && /^\d{20}$/.test(angka) ? angka.match(/\d{4}/g).join(" ") : isi};
+}).filter(r => r.isi);
+// Jam hanya dicetak bila nota dibuat pada tanggal yang tertulis.
+function jamNota(n) {
+  const d = typeof n.dibuat === "number" && n.dibuat ? new Date(n.dibuat - new Date().getTimezoneOffset() * 6e4).toISOString() : String(n.dibuat || "");
+  return d.slice(0, 10) === n.tgl ? d.slice(11, 16) : "";
+}
 const modelUntuk = kertas => kertas.startsWith("mm") ? MODEL_STRUK : MODEL;
 const modelBawaan = (kertas, t = db.toko) => kertas.startsWith("mm") ? t.modelStruk : t.model;
 const METODE = ["Tunai", "Transfer", "QRIS", "Belum lunas"];
@@ -615,6 +659,7 @@ function rapikanNota(n) {
   if (!n || typeof n !== "object" || !Array.isArray(n.item)) return null;
   return {id: teks(n.id, 40), toko: teks(n.toko, 40), no: teks(n.no, 30), tgl: /^\d{4}-\d\d-\d\d$/.test(n.tgl) ? n.tgl : hariIni(),
     kepada: teks(n.kepada, 80), telp: teks(n.telp, 20), catatan: teks(n.catatan, 300), penerima: teks(n.penerima, 60), penjual: teks(n.penjual, 60),
+    jenis: jenisSah(n.jenis), rinci: Object.fromEntries(Object.keys(JENIS[jenisSah(n.jenis)].isian).map(k => [k, teks(n.rinci && n.rinci[k], 60)]).filter(r => r[1])),
     item: n.item.filter(i => i && typeof i === "object").map(i => ({qty: bil(i.qty, 0, 1e6, null), satuan: teks(i.satuan, 12), nama: teks(i.nama, 100), harga: bil(i.harga, 0, 1e12, null)})),
     diskonJenis: n.diskonJenis === "persen" ? "persen" : "rp", diskon: bil(n.diskon, 0, 1e12, 0), ppn: bil(n.ppn, 0, 100, 0),
     ongkir: bil(n.ongkir, 0, 1e12, 0), metode: METODE.includes(n.metode) ? n.metode : "Tunai", bayar: bil(n.bayar, 0, 1e12, null), versi: bil(n.versi, 1, 1e9, 1), kunci: teks(n.kunci, 40),
@@ -720,7 +765,7 @@ function buatStruk(n, kertas, t = db.toko, model = modelBawaan(kertas, t)) {
     ...(h.sub !== h.total ? [br("Subtotal", rp(h.sub))] : []),
     ...(h.diskon ? [br("Diskon" + (n.diskonJenis === "persen" ? ` ${fAngka(n.diskon)}%` : ""), "-" + rp(h.diskon))] : []),
     ...(h.pajak ? [br(`PPN ${fAngka(n.ppn)}%`, rp(h.pajak))] : []),
-    ...(n.ongkir ? [br("Ongkir / biaya lain", rp(n.ongkir))] : []),
+    ...(n.ongkir ? [br(labelBiaya(n), rp(n.ongkir))] : []),
     br("Total", rp(h.total), "t"),
     br(n.metode === "Belum lunas" ? "Uang muka" : `Bayar (${n.metode})`, rp(h.bayar)),
     h.sisa ? br("Sisa tagihan", rp(h.sisa)) : br("Kembali", rp(h.kembali))));
@@ -728,17 +773,24 @@ function buatStruk(n, kertas, t = db.toko, model = modelBawaan(kertas, t)) {
   const toko = el("div", {}, el("p", {class: "s-nama"}, t.nama), t.slogan && el("p", {}, t.slogan),
     t.alamat && el("p", {class: "pre"}, t.alamat), t.telp && el("p", {}, "Telp/WA: " + t.telp));
   const pesan = t.pesan && el("p", {class: "s-pesan pre"}, t.pesan);
+  const rinci = daftarRinci(n), judul = jenisSah(n.jenis) !== "umum" ? JENIS[n.jenis].judul : (LAYANAN[model] || [""])[0];
+  const kotakBesar = r => el("div", {class: "s-besar" + (r.k === "token" ? " s-token" : "")}, r.label, el("b", {}, r.isi));
   if (kecil) {
-    const isi = el("tbody");
+    const isi = el("tbody"), ritel = model === "ritel", satuBaris = ["ringkas", "restoran", "listrik", "telepon", "air"].includes(model);
+    // Token selalu dicetak besar; data lain hanya pada model layanannya.
+    const besar = rinci.filter(r => r.k === "token" || (LAYANAN[model] || [])[1] === r.k), biasa = rinci.filter(r => !besar.includes(r));
+    const kotak = besar.map(kotakBesar), atas = model === "restoran" || model === "bengkel", jam = jamNota(n);
     if (model === "tebal") isi.append(el("tr", {class: "s-kepala-item"}, el("td", {}, "Barang"), el("td", {class: "r"}, "Jumlah")));
-    for (const i of n.item) if (model === "ringkas") isi.append(br(`${fAngka(i.qty)}${i.satuan ? " " + i.satuan : "x"} ${i.nama}`, fAngka(jumlahItem(i))));
+    for (const i of n.item) if (satuBaris) isi.append(br(`${fAngka(i.qty)}${i.satuan ? " " + i.satuan : "x"} ${i.nama}`, fAngka(jumlahItem(i))));
     else isi.append(
       el("tr", {}, el("td", {colSpan: 2}, i.nama)),
       br(`${fAngka(i.qty)}${i.satuan ? " " + i.satuan : ""} x ${fAngka(i.harga)}`, fAngka(jumlahItem(i))));
     return el("div", {class: `struk kecil ${kertas} m-${model}`}, el("div", {class: "s-kop"}, logo, toko), el("hr"),
-      el("table", {}, el("tbody", {}, br("No.", n.no), br("Tanggal", fTanggal(n.tgl)), ...(n.kepada ? [br("Kepada", n.kepada)] : []),
-        ...(n.penerima ? [br("Penerima", n.penerima)] : []), ...(n.penjual ? [br("Penjual", n.penjual)] : []))), el("hr"),
-      el("table", {}, isi), el("hr"), jml, el("hr"),
+      judul && el("p", {class: "s-judul"}, judul), ...(atas ? kotak : []),
+      el("table", {class: "s-rinci"}, el("tbody", {}, ...(ritel ? [br(n.tgl.split("-").reverse().join("/") + (jam ? " " + jam : ""), n.no)] : [br("No.", n.no), br("Tanggal", fTanggal(n.tgl) + (jam && LAYANAN[model] ? ", " + jam : ""))]),
+        ...(n.kepada ? [br(LAYANAN[model] ? "Nama" : "Kepada", n.kepada)] : []), ...biasa.map(r => el("tr", {}, el("td", {}, r.label), el("td", {}, r.isi))),
+        ...(n.penerima ? [br("Penerima", n.penerima)] : []), ...(n.penjual ? [br(ritel || LAYANAN[model] ? "Kasir" : "Penjual", n.penjual)] : []))), el("hr"),
+      el("table", {}, isi), el("hr"), jml, ritel ? el("p", {}, `Jumlah barang: ${n.item.length} macam`) : null, ...(atas ? [] : kotak), el("hr"),
       n.catatan && el("p", {class: "pre"}, "Catatan: " + n.catatan), pesan);
   }
   const kelas = `struk lebar ${kertas} m-${model}`;
@@ -748,6 +800,7 @@ function buatStruk(n, kertas, t = db.toko, model = modelBawaan(kertas, t)) {
       el("div", {class: "s-kop"}, logo, toko, el("div", {class: "s-info"}, el("p", {}, "No. ", el("b", {}, n.no)), el("p", {}, "Tanggal: " + fTanggal(n.tgl)))),
       el("p", {class: "s-judul"}, "Kuitansi"),
       el("table", {class: "s-isi"}, el("tbody", {}, isi("Sudah terima dari", n.kepada || "-"), isi("Uang sejumlah", terbilang(terima), "s-uang"),
+        ...rinci.map(r => isi(r.label, r.isi)),
         isi("Untuk pembayaran", n.item.map(i => `${i.nama} ${fAngka(i.qty)}${i.satuan ? " " + i.satuan : ""}`).join(", ")),
         ...(h.sisa ? [isi("Sisa tagihan", `${rp(h.sisa)} dari total ${rp(h.total)}`)] : []), ...(n.catatan ? [isi("Catatan", n.catatan, "pre")] : []))),
       el("div", {class: "s-akhir"}, el("div", {class: "s-nilai"}, rp(terima)), el("div", {class: "s-ttd"}, el("div", {}, "Penerima uang", el("span", {}, n.penjual)))), pesan));
@@ -761,6 +814,7 @@ function buatStruk(n, kertas, t = db.toko, model = modelBawaan(kertas, t)) {
       el("p", {}, "Nota no. ", el("b", {}, n.no)), el("p", {}, "Tanggal: " + fTanggal(n.tgl)),
       el("p", {}, "Kepada: " + (n.kepada || "-")), n.telp && el("p", {}, "WA: " + n.telp))),
     nomor ? el("p", {class: "s-judul"}, "Faktur penjualan") : null,
+    rinci.length ? el("div", {class: "s-data"}, judul && !nomor ? el("p", {class: "s-judul"}, judul) : null, el("table", {class: "s-rinci"}, el("tbody", {}, ...rinci.map(r => el("tr", {}, el("td", {}, r.label), el("td", {}, el("b", {}, r.isi))))))) : null,
     el("table", {class: "s-item"}, el("thead", {}, el("tr", {}, nomor ? th("No.") : null, th("Banyak"), th("Nama barang"), th("Harga", "r"), th("Jumlah", "r"))),
       el("tbody", {}, ...n.item.map((i, x) => el("tr", {}, nomor ? el("td", {}, String(x + 1)) : null, el("td", {}, fAngka(i.qty) + (i.satuan ? " " + i.satuan : "")), el("td", {}, i.nama),
         el("td", {class: "r"}, fAngka(i.harga)), el("td", {class: "r"}, fAngka(jumlahItem(i))))),
@@ -792,9 +846,9 @@ async function cetak(n, kertas, model) {
 }
 function pesanWa(n) {
   const h = hitung(n), t = db.toko;
-  return [`*${t.nama}*`, `Nota ${n.no}, ${fTanggal(n.tgl)}`, ...(n.kepada ? [`Kepada: ${n.kepada}`] : []), "",
+  return [`*${t.nama}*`, `Nota ${n.no}, ${fTanggal(n.tgl)}`, ...(n.kepada ? [`Kepada: ${n.kepada}`] : []), ...daftarRinci(n).map(r => `${r.label}: ${r.isi}`), "",
     ...n.item.map(i => `${i.nama}\n${fAngka(i.qty)}${i.satuan ? " " + i.satuan : ""} x ${rp(i.harga)} = ${rp(jumlahItem(i))}`), "",
-    h.diskon && `Diskon: -${rp(h.diskon)}`, h.pajak && `PPN: ${rp(h.pajak)}`, n.ongkir && `Ongkir / biaya lain: ${rp(n.ongkir)}`,
+    h.diskon && `Diskon: -${rp(h.diskon)}`, h.pajak && `PPN: ${rp(h.pajak)}`, n.ongkir && `${labelBiaya(n)}: ${rp(n.ongkir)}`,
     `*Total: ${rp(h.total)}*`, h.sisa ? `Sudah dibayar: ${rp(h.bayar)}\nSisa tagihan: ${rp(h.sisa)}` : "Status: lunas",
     ...(n.catatan ? [`Catatan: ${n.catatan}`] : []), ...(t.pesan ? ["", t.pesan] : [])].filter(x => x || x === "").join("\n");
 }
@@ -805,7 +859,11 @@ const barisKosong = () => ({qty: null, satuan: "", nama: "", harga: null});
 const kunciPenjual = () => "notaToko.penjual" + (db.toko.id === "utama" ? "" : "." + db.toko.id);
 function penjualTerakhir() { try { return teks(localStorage.getItem(kunciPenjual()), 60); } catch (e) { return ""; } }
 function ingatPenjual(v) { try { localStorage.setItem(kunciPenjual(), v); } catch (e) {} }
-const notaKosong = () => ({id: "", toko: "", no: "", tgl: hariIni(), kepada: "", telp: "", catatan: "", penerima: "", penjual: penjualTerakhir(), item: Array.from({length: innerWidth < 760 ? 1 : 3}, barisKosong),
+// Jenis nota terakhir juga diingat, karena satu toko biasanya memakai jenis yang sama.
+const kunciJenis = () => "notaToko.jenis." + db.toko.id;
+function jenisTerakhir() { try { return jenisSah(localStorage.getItem(kunciJenis())); } catch (e) { return "umum"; } }
+function ingatJenis(v) { try { localStorage.setItem(kunciJenis(), v); } catch (e) {} }
+const notaKosong = () => ({jenis: jenisTerakhir(), rinci: {}, id: "", toko: "", no: "", tgl: hariIni(), kepada: "", telp: "", catatan: "", penerima: "", penjual: penjualTerakhir(), item: Array.from({length: innerWidth < 760 ? 1 : 3}, barisKosong),
   diskonJenis: "rp", diskon: 0, ppn: db.toko.ppn, ongkir: 0, metode: "Tunai", bayar: null, dibuat: "", versi: 1, kunci: idAcak()});
 let draf, kotor = false;
 try { const s = JSON.parse(localStorage.getItem(KUNCI_DRAF)); draf = rapikanNota(s); kotor = !!draf; } catch (e) {}
@@ -898,7 +956,25 @@ $("noAsal").onclick = () => {
   draf.no = draf.id ? nomorAsal() : ""; $("noNota").removeAttribute("aria-invalid"); $("galat").hidden = true;
   $("noNota").value = draf.no || nomorAsal(); segarNo(); simpanDraf(); $("noNota").focus();
 };
+$("jenis").append(...Object.entries(JENIS).map(([v, j]) => el("option", {value: v}, j.nama)));
+function isiRinci() {
+  const isian = Object.entries(JENIS[draf.jenis].isian);
+  $("jenis").value = draf.jenis; $("lOngkir").textContent = labelBiaya(draf);
+  $("rinci").hidden = !isian.length;
+  $("rinci").replaceChildren(...isian.map(([k, label]) => el("label", {class: "isian"}, el("span", {}, label),
+    el("input", {class: "kotak", id: "r-" + k, maxLength: 60, value: draf.rinci[k] || "", placeholder: "Boleh kosong", inputMode: ["token", "km", "tamu"].includes(k) ? "numeric" : k === "nomor" ? "tel" : "text",
+      oninput: e => { draf.rinci[k] = e.target.value; simpanDraf(); }}))));
+}
+$("jenis").onchange = e => {
+  const lama = JENIS[draf.jenis].barang, i = draf.item[0];
+  draf.jenis = jenisSah(e.target.value);
+  const baru = JENIS[draf.jenis].barang || "";
+  // Nama barang pertama diisikan bila masih kosong atau masih bawaan jenis sebelumnya.
+  if ((!i.nama && i.harga === null) || (lama && i.nama === lama)) { i.nama = baru; if (baru) i.qty = i.qty || 1; else if (i.harga === null) i.qty = null; isiBaris(); }
+  isiRinci(); segarHitung(); simpanDraf();
+};
 function isiForm() {
+  isiRinci();
   segarNo();
   $("tgl").value = draf.tgl; $("kepada").value = draf.kepada; $("telp").value = draf.telp; $("catatan").value = draf.catatan;
   $("penerima").value = draf.penerima; $("penjual").value = draf.penjual;
@@ -950,6 +1026,7 @@ $("fNota").onsubmit = async e => {
   e.preventDefault();
   if ($("simpan").disabled || !periksa()) return;
   const n = structuredClone(draf), baru = !draf.id;
+  n.rinci = rapikanNota(n).rinci; // isian milik jenis lain tidak ikut disimpan
   n.penerima = n.penerima.trim(); n.penjual = n.penjual.trim();
   n.item = n.item.filter(i => i.nama.trim()).map(i => ({...i, nama: i.nama.trim(), satuan: i.satuan.trim()}));
   // Kunci dibuat sekali per draf, jadi mengirim ulang tidak menghasilkan nota ganda.
@@ -971,7 +1048,7 @@ $("fNota").onsubmit = async e => {
   if (!hasil) return;
   if (hasil.nomor) db.toko.nomor = hasil.nomor;
   const jadi = gantiNota(hasil.nota);
-  if (baru) ingatPenjual(n.penjual);
+  if (baru) { ingatPenjual(n.penjual); ingatJenis(n.jenis); }
   hapusDraf(); draf = notaKosong(); isiForm();
   bukaNota(jadi.id, `Nota ${jadi.no} tersimpan`);
 };
@@ -999,7 +1076,7 @@ function bukaNota(id, judul) {
 function isiModel() {
   const k = $("kertas").value;
   $("model").replaceChildren(...Object.entries(modelUntuk(k)).map(([v, l]) => el("option", {value: v}, l)));
-  $("model").value = modelBawaan(k);
+  $("model").value = k.startsWith("mm") && JENIS[aktif.jenis].model || modelBawaan(k);
 }
 const segarLihat = () => pasang($("lihat"), buatStruk(aktif, $("kertas").value, db.toko, $("model").value));
 $("kertas").onchange = () => { if (!Object.hasOwn(modelUntuk($("kertas").value), $("model").value)) isiModel(); segarLihat(); };
@@ -1015,6 +1092,8 @@ $("aWa").onclick = () => {
 $("aUbah").onclick = async () => { const n = structuredClone(aktif); $("dlgNota").close(); await mulai(n); };
 $("aSalin").onclick = async () => {
   const n = {...structuredClone(aktif), id: "", toko: "", no: "", tgl: hariIni(), bayar: null, dibuat: "", versi: 1, kunci: idAcak()};
+  // Token dan nomor transaksi lama tidak boleh ikut ke nota baru.
+  for (const k of ["token", "kwh", "sn", "ref"]) delete n.rinci[k];
   $("dlgNota").close(); if (await mulai(n)) simpanDraf();
 };
 $("aHapus").onclick = () => sibuk($("aHapus"), "Menghapus…", async () => {
@@ -1033,7 +1112,7 @@ let batas = 50;
 function saring() {
   const q = $("cari").value.trim().toLowerCase(), a = $("dari").value, b = $("sampai").value, s = $("status").value;
   return db.nota.filter(n => (!a || n.tgl >= a) && (!b || n.tgl <= b) && (!s || (s === "sisa") === hitung(n).sisa > 0)
-    && (!q || [n.no, n.kepada, ...n.item.map(i => i.nama)].some(x => x.toLowerCase().includes(q))))
+    && (!q || [n.no, n.kepada, ...Object.values(n.rinci), ...n.item.map(i => i.nama)].some(x => x.toLowerCase().includes(q))))
     .sort((x, y) => y.tgl.localeCompare(x.tgl) || y.dibuat.localeCompare(x.dibuat) || y.no.localeCompare(x.no));
 }
 function segarRiwayat() {
@@ -1064,8 +1143,8 @@ $("lagi").onclick = () => { batas += 50; segarRiwayat(); };
 $("csv").onclick = () => {
   // Awalan kutip mencegah teks dijalankan sebagai rumus oleh Excel.
   const sel = v => typeof v === "number" ? String(v).replace(".", ",") : `"${(/^[=+\-@\t\r]/.test(v) ? "'" + v : v).replace(/"/g, '""')}"`;
-  const brs = [["Nomor", "Tanggal", "Pembeli", "Barang", "Subtotal", "Diskon", "PPN", "Ongkir/biaya lain", "Total", "Pembayaran", "Sisa tagihan"]];
-  for (const n of saring()) { const h = hitung(n); brs.push([n.no, n.tgl, n.kepada, n.item.map(i => `${fAngka(i.qty)} ${i.satuan} ${i.nama}`.replace(/\s+/g, " ")).join("; "), h.sub, h.diskon, h.pajak, n.ongkir, h.total, n.metode, h.sisa]); }
+  const brs = [["Nomor", "Tanggal", "Pembeli", "Barang", "Subtotal", "Diskon", "PPN", "Ongkir/biaya lain", "Total", "Pembayaran", "Sisa tagihan", "Jenis", "Data tambahan"]];
+  for (const n of saring()) { const h = hitung(n); brs.push([n.no, n.tgl, n.kepada, n.item.map(i => `${fAngka(i.qty)} ${i.satuan} ${i.nama}`.replace(/\s+/g, " ")).join("; "), h.sub, h.diskon, h.pajak, n.ongkir, h.total, n.metode, h.sisa, JENIS[n.jenis].nama, daftarRinci(n).map(r => `${r.label}: ${r.isi}`).join("; ")]); }
   unduh(`riwayat-nota-${hariIni()}.csv`, "\ufeff" + brs.map(r => r.map(sel).join(";")).join("\r\n"), "text/csv;charset=utf-8");
 };
 
@@ -1078,16 +1157,26 @@ for (const [id, nama, daftar, kertas] of GALERI) $(id).append(...Object.entries(
     kertasContoh = $("tKertas").value.startsWith("mm") === (nama === "modelStruk") ? "" : kertas; segarContoh();
   }}), l)));
 const modelTerpilih = nama => $("fToko").elements[nama].value;
-const contohNota = t => ({...CONTOH, no: t.awalan + String(t.nomor).padStart(4, "0"), ppn: t.ppn});
+// Contoh untuk model layanan; angkanya jelas bukan nomor sungguhan.
+const satu = (nama, harga) => [{qty: 1, satuan: "", nama, harga}];
+const CONTOH_LAYANAN = {
+  restoran: {jenis: "restoran", rinci: {meja: "7", saji: "Makan di tempat"}, item: [{qty: 2, satuan: "", nama: "Nasi goreng", harga: 20000}, {qty: 2, satuan: "", nama: "Es teh", harga: 5000}]},
+  listrik: {jenis: "token", rinci: {idpel: "12345678901", tarif: "R1 / 900 VA", kwh: "33,5", token: "12345678901234567890"}, item: satu("Token listrik", 50000), ongkir: 2500},
+  telepon: {jenis: "pulsa", rinci: {nomor: "0812-0000-0000", operator: "Pulsa 50.000", sn: "1234567890"}, item: satu("Pulsa", 50000), ongkir: 1500},
+  air: {jenis: "air", rinci: {idpel: "0012345", periode: "Desember 2026", meter: "120 - 135", pakai: "15"}, item: satu("Tagihan air", 75000), ongkir: 2500},
+  laundry: {jenis: "laundry", rinci: {layanan: "Cuci setrika", selesai: "Sabtu, 16.00", rak: "B3"}, item: [{qty: 4, satuan: "kg", nama: "Cuci setrika", harga: 7000}]},
+  bengkel: {jenis: "bengkel", rinci: {polisi: "AB 1234 CD", kendaraan: "Motor", km: "15.200", mekanik: "Joko"}, item: [{qty: 1, satuan: "", nama: "Ganti oli", harga: 60000}, {qty: 1, satuan: "", nama: "Jasa servis", harga: 40000}]}
+};
+const contohNota = (t, model) => ({...CONTOH, ...CONTOH_LAYANAN[model], no: t.awalan + String(t.nomor).padStart(4, "0"), ppn: t.ppn});
 function segarGaleri() {
   const t = bacaToko();
   for (const [id, , , kertas] of GALERI) for (const l of $(id).children) {
-    const kotak = l.querySelector(".mini"), s = buatStruk(contohNota(t), kertas, t, l.querySelector("input").value);
+    const kotak = l.querySelector(".mini"), model = l.querySelector("input").value, s = buatStruk(contohNota(t, model), kertas, t, model);
     if (!s.classList.contains("m-minimalis")) s.style.setProperty("--ink", warnaTinta(t.warna));
     kotak.replaceChildren(s); s.style.transform = `scale(${kotak.clientWidth / s.offsetWidth})`;
   }
 }
-const CONTOH = {id: "x", tgl: hariIni(), kepada: "Ibu Sari", telp: "", catatan: "", penerima: "", penjual: "", diskonJenis: "rp", diskon: 0, ongkir: 0, metode: "Tunai", bayar: 100000,
+const CONTOH = {id: "x", jenis: "umum", rinci: {}, tgl: hariIni(), kepada: "Ibu Sari", telp: "", catatan: "", penerima: "", penjual: "", diskonJenis: "rp", diskon: 0, ongkir: 0, metode: "Tunai", bayar: 100000,
   item: [{qty: 5, satuan: "kg", nama: "Beras", harga: 15000}, {qty: 2, satuan: "pcs", nama: "Sabun mandi", harga: 4500}]};
 let tokoBaru = ""; // berisi ID bila formulir dipakai untuk menambah toko
 function isiToko() {
@@ -1108,7 +1197,7 @@ function segarContoh() {
   const t = bacaToko();
   $("logoKotak").replaceChildren(logoBaru ? el("img", {src: logoBaru, alt: "Logo toko"}) : "Belum ada logo");
   $("hapusLogo").hidden = !logoBaru;
-  const s = buatStruk(contohNota(t), kertasContoh || t.kertas, t);
+  const k = kertasContoh || t.kertas, s = buatStruk(contohNota(t, modelBawaan(k, t)), k, t);
   if (!s.classList.contains("m-minimalis")) s.style.setProperty("--ink", warnaTinta(t.warna));
   pasang($("contoh"), s);
   clearTimeout(jamGaleri); jamGaleri = setTimeout(() => { if (halaman === "atur") segarGaleri(); }, 150);

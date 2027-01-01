@@ -112,6 +112,12 @@ textarea.kotak{min-height:76px;resize:vertical}
 .kosong{background:#fff;padding:44px 24px;text-align:center}
 .kosong p{margin:0 0 14px}
 
+/* Pemilih toko */
+.pilih-toko{display:flex;gap:10px;align-items:center;max-width:860px;margin:0 auto 16px}
+.pilih-toko label{font-weight:600;flex:none}
+.pilih-toko select{font-weight:600;color:var(--ink);min-width:0;text-overflow:ellipsis}
+.pilih-toko.penuh{max-width:none}
+
 /* Pengaturan */
 .atur{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:start}
 .panel{background:#fff;padding:24px 26px}
@@ -376,6 +382,7 @@ main{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env
 <div class="peringatan" id="peringatan" role="alert" hidden></div>
 
 <main>
+<div class="pilih-toko" id="pilihToko" hidden><label for="gantiToko">Toko</label><select class="kotak" id="gantiToko"></select></div>
 <!-- ================= MASUK ================= -->
 <section id="hal-masuk" hidden>
   <form class="kartu" id="fMasuk">
@@ -456,7 +463,7 @@ main{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env
 
 <!-- ================= ATUR TOKO ================= -->
 <section id="hal-atur" hidden>
-  <div class="judul"><h1>Atur toko</h1></div>
+  <div class="judul"><h1 id="judulAtur">Atur toko</h1><div class="tombol"><button type="button" class="tbl" id="tambahToko">Tambah toko</button><button type="button" class="tbl bahaya" id="hapusToko">Hapus toko ini</button><button type="button" class="tbl" id="batalToko">Batal</button></div></div>
   <div class="atur">
     <form class="panel" id="fToko" autocomplete="off">
       <h2>Identitas toko</h2>
@@ -595,7 +602,7 @@ const bil = (v, min, max, cad) => typeof v === "number" && isFinite(v) && v >= m
 // Data dari file cadangan atau penyimpanan dibersihkan dulu agar tidak merusak aplikasi.
 function rapikanToko(t = {}) {
   t = t || {};
-  return {nama: teks(t.nama, 60) || TOKO_AWAL.nama, slogan: teks(t.slogan, 100), alamat: teks(t.alamat, 200), telp: teks(t.telp, 40),
+  return {id: typeof t.id === "string" && /^[\w-]{1,40}$/.test(t.id) ? t.id : "utama", nama: teks(t.nama, 60) || TOKO_AWAL.nama, slogan: teks(t.slogan, 100), alamat: teks(t.alamat, 200), telp: teks(t.telp, 40),
     logo: /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(t.logo) ? t.logo : "",
     warna: /^#[0-9a-f]{6}$/i.test(t.warna) ? t.warna : TOKO_AWAL.warna,
     pesan: typeof t.pesan === "string" ? teks(t.pesan, 200) : TOKO_AWAL.pesan,
@@ -606,7 +613,7 @@ function rapikanToko(t = {}) {
 }
 function rapikanNota(n) {
   if (!n || typeof n !== "object" || !Array.isArray(n.item)) return null;
-  return {id: teks(n.id, 40), no: teks(n.no, 30), tgl: /^\d{4}-\d\d-\d\d$/.test(n.tgl) ? n.tgl : hariIni(),
+  return {id: teks(n.id, 40), toko: teks(n.toko, 40), no: teks(n.no, 30), tgl: /^\d{4}-\d\d-\d\d$/.test(n.tgl) ? n.tgl : hariIni(),
     kepada: teks(n.kepada, 80), telp: teks(n.telp, 20), catatan: teks(n.catatan, 300), penerima: teks(n.penerima, 60), penjual: teks(n.penjual, 60),
     item: n.item.filter(i => i && typeof i === "object").map(i => ({qty: bil(i.qty, 0, 1e6, null), satuan: teks(i.satuan, 12), nama: teks(i.nama, 100), harga: bil(i.harga, 0, 1e12, null)})),
     diskonJenis: n.diskonJenis === "persen" ? "persen" : "rp", diskon: bil(n.diskon, 0, 1e12, 0), ppn: bil(n.ppn, 0, 100, 0),
@@ -614,9 +621,25 @@ function rapikanNota(n) {
     // Cadangan versi lama menyimpan waktu sebagai angka.
     dibuat: typeof n.dibuat === "number" && n.dibuat > 0 ? new Date(n.dibuat - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 19).replace("T", " ") : teks(n.dibuat, 19)};
 }
+// Toko yang sedang dipakai diingat per perangkat.
+const KUNCI_AKTIF = "notaToko.aktif";
+let tokoAktif = "";
+try { tokoAktif = localStorage.getItem(KUNCI_AKTIF) || ""; } catch (e) {}
+function aturAktif(id) { tokoAktif = id; try { localStorage.setItem(KUNCI_AKTIF, id); } catch (e) {} }
+// db.toko dan db.nota hanya berisi toko yang sedang dipakai; db.semuaNota berisi nota semua toko.
 function rapikanDb(d) {
   d = d || {};
-  return {toko: rapikanToko(d.toko), nota: (Array.isArray(d.nota) ? d.nota : []).map(rapikanNota).filter(n => n && n.id && n.no)};
+  // Data lama hanya punya satu toko; data itu menjadi toko pertama.
+  const banyak = Array.isArray(d.daftarToko) && d.daftarToko.length > 0, daftarToko = [];
+  for (const t of (banyak ? d.daftarToko : [d.toko]).map(rapikanToko)) if (!daftarToko.some(a => a.id === t.id)) daftarToko.push(t);
+  const semuaNota = (Array.isArray(d.nota) ? d.nota : []).map(rapikanNota).filter(n => n && n.id && n.no);
+  // Nota tanpa toko yang dikenal masuk ke toko pertama supaya tidak hilang dari riwayat.
+  for (const n of semuaNota) if (!daftarToko.some(t => t.id === n.toko)) n.toko = daftarToko[0].id;
+  return {daftarToko, semuaNota, banyak,
+    get toko() { return this.daftarToko.find(t => t.id === tokoAktif) || this.daftarToko[0]; },
+    set toko(t) { const x = this.daftarToko.findIndex(a => a.id === t.id); if (x >= 0) this.daftarToko[x] = t; else this.daftarToko.push(t); },
+    get nota() { const id = this.toko.id; return this.semuaNota.filter(n => n.toko === id); },
+    toJSON() { return {daftarToko: this.daftarToko, nota: this.semuaNota}; }};
 }
 const idAcak = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
 let db = rapikanDb(null);      // salinan data server di memori
@@ -659,15 +682,15 @@ async function sibuk(tombol, label, fn) {
 const admin = () => saya.peran === "admin";
 function tanggalLalu(hari) { const d = new Date(); d.setDate(d.getDate() - hari); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
 async function muat(dari = mulaiMuat) {
-  const urut = urutanUbah, d = await api("muat", {dari});
+  const urut = urutanUbah, d = await api("muat", {dari, banyak: true});
   if (urut !== urutanUbah) return muat(dari); // ada nota tersimpan selagi memuat, jadi ambil lagi
   db = rapikanDb(d); saya = d.saya; mulaiMuat = dari; waktuMuat = Date.now();
 }
 function gantiNota(n) {
   urutanUbah++;
-  n = rapikanNota(n);
-  const x = db.nota.findIndex(a => a.id === n.id);
-  if (x >= 0) db.nota[x] = n; else db.nota.push(n);
+  n = rapikanNota(n); n.toko = n.toko || db.toko.id;
+  const x = db.semuaNota.findIndex(a => a.id === n.id);
+  if (x >= 0) db.semuaNota[x] = n; else db.semuaNota.push(n);
   segarKamus(); return n;
 }
 // Nomor dibandingkan tanpa membedakan huruf besar dan kecil.
@@ -779,10 +802,10 @@ function pesanWa(n) {
 /* ---------- Halaman: buat nota ---------- */
 const barisKosong = () => ({qty: null, satuan: "", nama: "", harga: null});
 // Nama penjual terakhir diingat di perangkat ini supaya tidak perlu diketik di setiap nota.
-const KUNCI_PENJUAL = "notaToko.penjual";
-function penjualTerakhir() { try { return teks(localStorage.getItem(KUNCI_PENJUAL), 60); } catch (e) { return ""; } }
-function ingatPenjual(v) { try { localStorage.setItem(KUNCI_PENJUAL, v); } catch (e) {} }
-const notaKosong = () => ({id: "", no: "", tgl: hariIni(), kepada: "", telp: "", catatan: "", penerima: "", penjual: penjualTerakhir(), item: Array.from({length: innerWidth < 760 ? 1 : 3}, barisKosong),
+const kunciPenjual = () => "notaToko.penjual" + (db.toko.id === "utama" ? "" : "." + db.toko.id);
+function penjualTerakhir() { try { return teks(localStorage.getItem(kunciPenjual()), 60); } catch (e) { return ""; } }
+function ingatPenjual(v) { try { localStorage.setItem(kunciPenjual(), v); } catch (e) {} }
+const notaKosong = () => ({id: "", toko: "", no: "", tgl: hariIni(), kepada: "", telp: "", catatan: "", penerima: "", penjual: penjualTerakhir(), item: Array.from({length: innerWidth < 760 ? 1 : 3}, barisKosong),
   diskonJenis: "rp", diskon: 0, ppn: db.toko.ppn, ongkir: 0, metode: "Tunai", bayar: null, dibuat: "", versi: 1, kunci: idAcak()});
 let draf, kotor = false;
 try { const s = JSON.parse(localStorage.getItem(KUNCI_DRAF)); draf = rapikanNota(s); kotor = !!draf; } catch (e) {}
@@ -931,6 +954,7 @@ $("fNota").onsubmit = async e => {
   n.item = n.item.filter(i => i.nama.trim()).map(i => ({...i, nama: i.nama.trim(), satuan: i.satuan.trim()}));
   // Kunci dibuat sekali per draf, jadi mengirim ulang tidak menghasilkan nota ganda.
   n.id = draf.id || draf.kunci;
+  if (baru) n.toko = db.toko.id;
   let nomorSalah = false;
   $("fNota").inert = true;
   const hasil = await sibuk($("simpan"), "Menyimpan…", async () => {
@@ -990,13 +1014,13 @@ $("aWa").onclick = () => {
 };
 $("aUbah").onclick = async () => { const n = structuredClone(aktif); $("dlgNota").close(); await mulai(n); };
 $("aSalin").onclick = async () => {
-  const n = {...structuredClone(aktif), id: "", no: "", tgl: hariIni(), bayar: null, dibuat: "", versi: 1, kunci: idAcak()};
+  const n = {...structuredClone(aktif), id: "", toko: "", no: "", tgl: hariIni(), bayar: null, dibuat: "", versi: 1, kunci: idAcak()};
   $("dlgNota").close(); if (await mulai(n)) simpanDraf();
 };
 $("aHapus").onclick = () => sibuk($("aHapus"), "Menghapus…", async () => {
   const n = aktif;
   await api("hapusNota", {id: n.id});
-  urutanUbah++; db.nota = db.nota.filter(a => a.id !== n.id);
+  urutanUbah++; db.semuaNota = db.semuaNota.filter(a => a.id !== n.id);
   if (draf.id === n.id) { hapusDraf(); draf = notaKosong(); isiForm(); }
   $("dlgNota").close(); segarKamus(); segarRiwayat();
   kabar(`Nota ${n.no} dihapus.`, "Urungkan", async () => {
@@ -1065,15 +1089,20 @@ function segarGaleri() {
 }
 const CONTOH = {id: "x", tgl: hariIni(), kepada: "Ibu Sari", telp: "", catatan: "", penerima: "", penjual: "", diskonJenis: "rp", diskon: 0, ongkir: 0, metode: "Tunai", bayar: 100000,
   item: [{qty: 5, satuan: "kg", nama: "Beras", harga: 15000}, {qty: 2, satuan: "pcs", nama: "Sabun mandi", harga: 4500}]};
+let tokoBaru = ""; // berisi ID bila formulir dipakai untuk menambah toko
 function isiToko() {
-  const t = db.toko; logoBaru = t.logo; tokoKotor = false;
+  const t = tokoBaru ? rapikanToko({...TOKO_AWAL, id: tokoBaru, kertas: db.toko.kertas}) : db.toko;
+  $("judulAtur").textContent = tokoBaru ? "Toko baru" : "Atur toko";
+  $("simpanToko").textContent = tokoBaru ? "Simpan toko baru" : "Simpan pengaturan";
+  $("tambahToko").hidden = !!tokoBaru; $("batalToko").hidden = !tokoBaru; $("hapusToko").hidden = !!tokoBaru || db.daftarToko.length < 2;
+  segarPilih(); logoBaru = t.logo; tokoKotor = false;
   $("tNama").value = t.nama === TOKO_AWAL.nama ? "" : t.nama; $("tNama").placeholder = TOKO_AWAL.nama;
   $("tSlogan").value = t.slogan; $("tAlamat").value = t.alamat; $("tTelp").value = t.telp;
   $("tWarna").value = t.warna; $("tPesan").value = t.pesan; $("tAwalan").value = t.awalan; $("tNomor").value = t.nomor; $("tPpn").value = t.ppn; $("tKertas").value = t.kertas; kertasContoh = "";
   for (const [, nama] of GALERI) $("fToko").elements[nama].value = t[nama];
   segarContoh();
 }
-const bacaToko = () => rapikanToko({nama: $("tNama").value.trim(), slogan: $("tSlogan").value.trim(), alamat: $("tAlamat").value.trim(), telp: $("tTelp").value.trim(),
+const bacaToko = () => rapikanToko({id: tokoBaru || db.toko.id, nama: $("tNama").value.trim(), slogan: $("tSlogan").value.trim(), alamat: $("tAlamat").value.trim(), telp: $("tTelp").value.trim(),
   logo: logoBaru, warna: $("tWarna").value, pesan: $("tPesan").value.trim(), awalan: $("tAwalan").value.trim(), nomor: Number($("tNomor").value), ppn: Number($("tPpn").value), kertas: $("tKertas").value, model: modelTerpilih("model"), modelStruk: modelTerpilih("modelStruk")});
 function segarContoh() {
   const t = bacaToko();
@@ -1106,24 +1135,32 @@ $("fileLogo").onchange = async e => {
   const url = URL.createObjectURL(f);
   try {
     logoBaru = await kecilkanLogo(url); tokoKotor = true; segarContoh();
-    kabar("Logo terpasang di contoh. Tekan Simpan pengaturan untuk memakainya.");
+    kabar("Logo terpasang di contoh. Simpan untuk memakainya.");
   } catch (x) { kabar("Gambar tidak bisa dibuka. Coba file lain."); }
   finally { URL.revokeObjectURL(url); }
 };
-async function kirimToko(t) {
-  const ppnLama = db.toko.ppn, r = await api("simpanToko", t);
+async function kirimToko(t, baru = false) {
+  const ppnLama = db.toko.ppn, r = await api("simpanToko", {...t, baru});
   urutanUbah++; db.toko = rapikanToko(r);
+  if (baru) return;
   if (!kotor && !draf.id && draf.ppn === ppnLama) draf.ppn = db.toko.ppn;
   segarIdentitas(); isiForm();
 }
 $("fToko").onsubmit = e => {
   e.preventDefault();
   if (!$("tNama").value.trim()) { $("tNama").value = ""; return $("tNama").reportValidity(); }
-  sibuk($("simpanToko"), "Menyimpan…", async () => { await kirimToko(bacaToko()); isiToko(); kabar("Pengaturan tersimpan."); });
-};$("cadang").onclick = () => sibuk($("cadang"), "Menyiapkan…", async () => {
+  sibuk($("simpanToko"), "Menyimpan…", async () => {
+    const t = bacaToko();
+    if (!tokoBaru) { await kirimToko(t); tokoKotor = false; return kabar("Pengaturan tersimpan."); }
+    await kirimToko(t, true); tokoKotor = false;
+    kabar(await pindahToko(t.id) ? `Toko ${t.nama} ditambahkan dan sekarang dipakai.` : `Toko ${t.nama} ditambahkan.`);
+  }).then(() => { if (!tokoKotor && halaman === "atur") isiToko(); });
+};
+$("cadang").onclick = () => sibuk($("cadang"), "Menyiapkan…", async () => {
   if (mulaiMuat) { await muat(""); segarData(); }
-  unduh(`cadangan-nota-${hariIni()}.json`, JSON.stringify({aplikasi: "nota-toko", versi: 1, ...db}), "application/json");
-});$("pulih").onclick = () => $("filePulih").click();
+  unduh(`cadangan-nota-${hariIni()}.json`, JSON.stringify({aplikasi: "nota-toko", versi: 2, ...db.toJSON()}), "application/json");
+});
+$("pulih").onclick = () => $("filePulih").click();
 $("filePulih").onchange = async e => {
   const f = e.target.files[0]; e.target.value = "";
   if (!f) return;
@@ -1131,24 +1168,79 @@ $("filePulih").onchange = async e => {
   try { d = JSON.parse(await f.text()); } catch (x) {}
   if (!d || d.aplikasi !== "nota-toko" || !Array.isArray(d.nota)) return kabar("File ini bukan cadangan dari aplikasi nota.");
   const b = rapikanDb(d);
-  const tokoKosong = db.toko.nama === TOKO_AWAL.nama;
-  if (!await tanya("Tambahkan nota dari cadangan?", `Cadangan berisi ${b.nota.length} nota dari ${b.toko.nama}. Nota yang sudah ada di server dilewati.` + (tokoKosong ? " Nama, logo, dan pengaturan toko juga diambil dari cadangan." : ""), "Tambahkan")) return;
+  // Cadangan lama berisi satu toko dan masuk ke toko yang sedang dipakai. Cadangan baru dicocokkan per toko.
+  const rencana = b.daftarToko.map(t => {
+    const id = b.banyak ? t.id : db.toko.id, ada = db.daftarToko.find(a => a.id === id);
+    return {t, id, baru: !ada, atur: !ada || ada.nama === TOKO_AWAL.nama, tujuan: ada && ada.nama !== TOKO_AWAL.nama ? ada.nama : t.nama, nota: b.semuaNota.filter(n => n.toko === t.id).map(n => ({...n, toko: id}))};
+  });
+  if (!db.banyak && rencana.some(r => r.baru)) return kabar("Cadangan ini berisi lebih dari satu toko. Perbarui Code.gs dulu, lalu muat ulang halaman ini.");
+  if (!await tanya("Tambahkan nota dari cadangan?", rencana.map(r => `${r.nota.length} nota ${r.baru ? "ke toko baru" : "ke"} ${r.tujuan}`).join(", ") + ". Nota yang sudah ada di server dilewati.", "Tambahkan")) return;
   await sibuk($("pulih"), "Menambahkan…", async () => {
     let tambah = 0, lewat = 0;
-    for (let i = 0; i < b.nota.length; i += 200) { const r = await api("impor", {nota: b.nota.slice(i, i + 200)}); tambah += r.ditambah; lewat += r.dilewati; urutanUbah++; }
-    if (tokoKosong) {
-      if (b.toko.logo) try { b.toko.logo = await kecilkanLogo(b.toko.logo); } catch (x) { b.toko.logo = ""; }
-      await kirimToko(b.toko);
+    for (const {t, id, baru, atur, nota} of rencana) {
+      if (atur) {
+        if (t.logo) try { t.logo = await kecilkanLogo(t.logo); } catch (x) { t.logo = ""; }
+        await kirimToko({...t, id}, baru);
+      }
+      for (let i = 0; i < nota.length; i += 200) { const r = await api("impor", {nota: nota.slice(i, i + 200)}); tambah += r.ditambah; lewat += r.dilewati; urutanUbah++; }
     }
-    await muat(""); segarData(); isiToko();
+    await muat(""); tokoBaru = ""; segarData(); isiToko();
     kabar(`${tambah} nota ditambahkan` + (lewat ? `, ${lewat} sudah ada dan dilewati.` : "."));
   });
 };
+/* ---------- Banyak toko ---------- */
+function segarPilih() {
+  const s = $("gantiToko");
+  s.replaceChildren(...db.daftarToko.map(t => el("option", {value: t.id}, t.nama)));
+  s.value = db.toko.id;
+  $("pilihToko").hidden = db.daftarToko.length < 2 || !!tokoBaru || document.documentElement.classList.contains("tamu");
+  $("pilihToko").classList.toggle("penuh", halaman !== "buat");
+}
+const bolehTinggal = async () => !tokoKotor || tanya("Tinggalkan tanpa menyimpan?", "Perubahan pengaturan toko belum disimpan.", "Tinggalkan");
+async function pindahToko(id) {
+  if (!await bolehTinggal() || (draf.id && id !== db.toko.id && !await bolehGanti())) { segarPilih(); return false; }
+  tokoKotor = false; tokoBaru = "";
+  if (id !== db.toko.id) {
+    const ppnLama = db.toko.ppn, penjualLama = penjualTerakhir();
+    aturAktif(id);
+    // Nota baru yang sedang ditulis ikut ke toko yang dipilih; perubahan nota tersimpan tidak.
+    if (draf.id || !kotor) { hapusDraf(); draf = notaKosong(); }
+    else {
+      if (draf.ppn === ppnLama) draf.ppn = db.toko.ppn;
+      if (draf.penjual === penjualLama) draf.penjual = penjualTerakhir();
+      simpanDraf();
+    }
+    batas = 50;
+  }
+  segarIdentitas(); segarKamus(); isiForm(); segarRiwayat();
+  if (halaman === "atur") isiToko();
+  return true;
+}
+$("gantiToko").onchange = async e => { if (await pindahToko(e.target.value)) kabar(`Sekarang memakai ${db.toko.nama}.`); };
+$("batalToko").onclick = async () => { if (await bolehTinggal()) { tokoBaru = ""; isiToko(); scrollTo(0, 0); } };
+$("tambahToko").onclick = async () => {
+  if (!db.banyak) return kabar("Server belum mendukung banyak toko. Perbarui Code.gs dulu, lalu muat ulang halaman ini.");
+  if (!await bolehTinggal()) return;
+  tokoBaru = idAcak(); isiToko(); scrollTo(0, 0); $("tNama").focus();
+};
+
+$("hapusToko").onclick = async () => {
+  const t = db.toko;
+  if (!await tanya(`Hapus ${t.nama}?`, "Nama, logo, dan pengaturan toko ini dihapus. Toko yang masih punya nota tidak bisa dihapus.", "Hapus toko")) return;
+  await sibuk($("hapusToko"), "Menghapus…", async () => {
+    await api("hapusToko", {id: t.id});
+    urutanUbah++; db.daftarToko = db.daftarToko.filter(a => a.id !== t.id);
+    tokoKotor = false; aturAktif(db.daftarToko[0].id);
+    if (!kotor) draf = notaKosong();
+    segarData(); isiForm(); isiToko(); scrollTo(0, 0); kabar(`Toko ${t.nama} dihapus.`);
+  });
+};
+
 /* ---------- Navigasi dan awal ---------- */
 function segarIdentitas() {
   const t = db.toko, awal = t.nama === TOKO_AWAL.nama;
   document.documentElement.style.setProperty("--ink", warnaTinta(t.warna));
-  document.title = awal ? "Nota Toko" : "Nota " + t.nama;
+  document.title = awal ? "Nota Toko" : "Nota " + t.nama; segarPilih();
   $("merek").replaceChildren(...(t.logo ? [el("img", {src: t.logo, alt: ""})] : []), el("b", {}, awal ? "Nota Toko" : t.nama));
   $("kopToko").replaceChildren(...(t.logo ? [el("img", {src: t.logo, alt: "Logo " + t.nama})] : []),
     el("div", {}, el("h1", {}, t.nama), t.slogan && el("p", {}, t.slogan), t.alamat && el("p", {}, t.alamat), t.telp && el("p", {}, "Telp/WA: " + t.telp),
@@ -1166,20 +1258,17 @@ const HALAMAN = ["masuk", "muat", "buat", "riwayat", "atur"];
 function tampilkan(h) {
   for (const x of HALAMAN) $("hal-" + x).hidden = x !== h;
   const tamu = h === "masuk" || h === "muat";
-  document.documentElement.classList.toggle("tamu", tamu); $("akun").hidden = tamu;
+  document.documentElement.classList.toggle("tamu", tamu); $("akun").hidden = tamu; segarPilih();
 }
 let halaman = "buat";
 async function buka(h) {
-  if (halaman === "atur" && h !== "atur" && tokoKotor) {
-    if (!await tanya("Tinggalkan tanpa menyimpan?", "Perubahan pengaturan toko belum disimpan.", "Tinggalkan")) return;
-    tokoKotor = false;
-  }
-  halaman = h;
+  if (halaman === "atur" && !await bolehTinggal()) return;
+  tokoKotor = false; tokoBaru = ""; halaman = h;
   tampilkan(h);
   for (const b of document.querySelectorAll("nav button")) b.dataset.hal === h ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
   if (h === "riwayat") { segarRiwayat(); segarkanDiam(); }
   if (h === "atur") isiToko();
-  scrollTo(0, 0);
+  segarPilih(); scrollTo(0, 0);
 }
 for (const b of document.querySelectorAll("nav button")) b.onclick = () => buka(b.dataset.hal);
 // Pratinjau dihitung ulang saat layar diputar atau jendela diubah ukurannya.
@@ -1201,7 +1290,7 @@ document.addEventListener("visibilitychange", () => segarkanDiam());
 
 /* ---------- Masuk dan keluar ---------- */
 function keLogin(pesan) {
-  simpanToken(""); waktuMuat = 0; db = rapikanDb(null); saya = {nama: "", peran: ""}; tokoKotor = false;
+  simpanToken(""); waktuMuat = 0; db = rapikanDb(null); saya = {nama: "", peran: ""}; tokoKotor = false; tokoBaru = "";
   for (const d of document.querySelectorAll("dialog[open]")) d.close();
   $("daftar").replaceChildren(); $("dlBarang").replaceChildren(); $("lihat").replaceChildren(); $("cetak").replaceChildren();
   segarIdentitas(); halaman = "buat"; tampilkan("masuk");
@@ -1229,6 +1318,8 @@ async function mulaiAplikasi() {
     if (e.kode === "SESI") return keLogin(e.message);
     $("muatPesan").textContent = e.message; $("muatLagi").hidden = false; return;
   }
+  // Perubahan nota yang belum disimpan dibuka lagi di toko asalnya.
+  if (kotor && draf.id && db.daftarToko.some(t => t.id === draf.toko)) aturAktif(draf.toko);
   if (!kotor) draf = notaKosong();
   segarData(); isiForm(); buka("buat");
 }

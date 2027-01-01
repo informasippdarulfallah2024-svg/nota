@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="id" class="tamu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<title>Nota Toko</title>
+<style>
+:root{
+  --ink:#1f3fa8;            /* warna toko, diatur lewat JavaScript */
+  --teks:#1d2433; --redup:#566076; --meja:#d5dde6; --kertas:#fff;
+  --garis:#b9c4d6; --merahmuda:#f5bfcf; --kuning:#f6e08e; --salah:#b3261e;
+  --huruf:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --judul:Rockwell,"Roboto Slab","Bookman Old Style",Georgia,serif;
+  --nav:0px;                /* tinggi menu bawah, hanya di ponsel */
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--meja);color:var(--teks);font:1rem/1.45 var(--huruf);-webkit-text-size-adjust:100%;touch-action:manipulation}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+h1,h2{font-family:var(--judul);line-height:1.2;margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Bilah atas */
+.atas{background:var(--kertas);border-bottom:3px solid var(--ink)}
+.atas-isi{max-width:1080px;margin:auto;padding:10px 20px 0;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:center;justify-content:space-between}
+.merek{display:flex;align-items:center;gap:10px;min-width:0;padding-bottom:8px}
+.merek img{height:38px;max-width:90px;object-fit:contain}
+.merek b{font:700 1.15rem var(--judul);overflow-wrap:anywhere}
+nav{display:flex;align-self:flex-end}
+nav button{border:0;background:none;padding:10px 16px;min-height:44px;cursor:pointer;border-radius:8px 8px 0 0}
+nav svg{display:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button:hover{background:#eef1f6}
+nav button[aria-current=page]{background:var(--ink);color:#fff;font-weight:600}
+main{max-width:1080px;margin:auto;padding:28px 20px 120px}
+.peringatan{background:var(--kuning);padding:10px 20px;text-align:center}
+
+/* Tombol dan isian */
+.tbl{border:1px solid var(--garis);background:#fff;border-radius:6px;padding:9px 16px;min-height:44px;cursor:pointer;font-weight:600}
+.tbl:hover{border-color:var(--ink);color:var(--ink)}
+.tbl.utama{background:var(--ink);border-color:var(--ink);color:#fff}
+.tbl.utama:hover{filter:brightness(.88)}
+.tbl.bahaya{color:var(--salah)}
+.tbl:disabled{opacity:.5;cursor:default}
+.isian{display:block;margin-bottom:16px}
+.isian>span{display:block;font-weight:600;margin-bottom:4px}
+.isian small,.bantu{color:var(--redup);font-size:.875rem}
+.kotak{width:100%;border:1px solid #8693aa;border-radius:6px;background:#fff;padding:9px 11px;min-height:44px}
+textarea.kotak{min-height:76px;resize:vertical}
+
+/* Lembar nota dengan salinan karbon */
+.buku{position:relative;isolation:isolate;max-width:860px;margin:0 auto 34px}
+.buku::before,.buku::after{content:"";position:absolute;inset:0;z-index:-1}
+.buku::before{background:var(--merahmuda);transform:translate(7px,8px)}
+.buku::after{background:var(--kuning);transform:translate(14px,16px);z-index:-2}
+.lembar{background:var(--kertas);padding:26px 32px 28px}
+.kop{display:grid;grid-template-columns:1fr 290px;gap:28px;padding-bottom:18px;border-bottom:3px double var(--ink)}
+.kop-toko{display:flex;gap:16px;align-items:flex-start;min-width:0}
+.kop-toko img{width:84px;height:84px;object-fit:contain;flex:none}
+.kop-toko h1{color:var(--ink);font-size:clamp(1.3rem,1.05rem + 1.2vw,1.8rem);overflow-wrap:anywhere}
+.kop-toko p{margin:4px 0 0;font-size:.92rem;white-space:pre-line;overflow-wrap:anywhere}
+.tautan{border:0;background:none;padding:6px 0;min-height:44px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-weight:600}
+.kop-data{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center}
+.kop-data output{font-weight:700;color:var(--ink);font-size:1.1rem;overflow-wrap:anywhere}
+.garis{width:100%;min-width:0;border:0;border-bottom:1px solid #8693aa;background:transparent;padding:6px 4px;min-height:44px;border-radius:0}
+.garis:hover{background:#f3f6fb}
+.garis:focus{outline:0;background:#eaf0fb;box-shadow:inset 0 -2px var(--ink)}
+.garis[aria-invalid=true]{background:#fdecea;box-shadow:inset 0 -2px var(--salah)}
+::placeholder{color:#6d778b;opacity:1}
+
+.brs{display:grid;grid-template-columns:4.75rem 5.4rem minmax(0,1fr) 7.6rem 8rem 44px;border-bottom:1px solid var(--garis);align-items:stretch}
+.brs.kepala{color:#fff;background:var(--ink);font-weight:600;border:0;margin-top:20px}
+.brs.kepala span{padding:8px}
+.brs>*+*{border-left:1px solid var(--garis)}
+.brs .garis{border-bottom:0;padding:9px 8px;min-height:44px}
+.brs>*+.garis{border-left:1px solid var(--garis)}
+.angka{text-align:right;font-variant-numeric:tabular-nums}
+.brs output{padding:10px 8px;font-weight:600}
+.brs input::-webkit-calendar-picker-indicator{display:none!important}
+.hapus{border:0;background:none;min-height:44px;cursor:pointer;color:var(--redup);font-size:1.25rem}
+.hapus:hover{color:var(--salah);background:#fdecea}
+.galat{color:var(--salah);font-weight:600;margin:10px 0 0}
+.bawah{display:grid;grid-template-columns:1fr 360px;gap:36px;margin-top:20px}
+.hitung{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center}
+.hitung output{padding:6px 4px}
+.hitung .total{font:700 1.35rem var(--judul);color:var(--ink);border-top:2px solid var(--ink);padding-block:8px 6px;margin-top:4px}
+.pasangan{display:flex;gap:6px}.pasangan select{width:66px;flex:none}
+.terbilang{font-style:italic;margin:0 0 16px}
+
+.aksi{position:sticky;bottom:var(--nav);z-index:5;max-width:860px;margin:auto;background:#fff;border-top:3px solid var(--ink);padding:12px 20px;display:flex;gap:10px;align-items:center;box-shadow:0 -6px 18px #1d243326}
+.aksi-total{margin-right:auto;min-width:0;line-height:1.2}
+.aksi-total span{display:block;color:var(--redup);font-size:.875rem}
+.aksi strong{font:700 1.3rem var(--judul);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.hp{display:none}
+
+/* Riwayat */
+.judul{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.judul h1{font-size:1.7rem}
+.saring{display:grid;grid-template-columns:1fr 170px 170px 170px;gap:12px}
+.saring .isian{margin-bottom:12px}
+.ringkas{margin:0 0 12px}
+.daftar{list-style:none;margin:0;padding:0;background:#fff}
+.daftar button{display:grid;grid-template-columns:150px 1fr auto;gap:4px 18px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--garis);background:none;padding:13px 18px;cursor:pointer}
+.daftar button:hover{background:#f3f6fb}
+.daftar b{color:var(--ink);overflow-wrap:anywhere}
+.daftar small{display:block;color:var(--redup);font-size:.875rem}
+.daftar .nama{min-width:0;overflow-wrap:anywhere}
+.sisa{color:var(--salah)!important;font-weight:600}
+.kosong{background:#fff;padding:44px 24px;text-align:center}
+.kosong p{margin:0 0 14px}
+
+/* Pengaturan */
+.atur{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:start}
+.panel{background:#fff;padding:24px 26px}
+.panel h2{font-size:1.2rem;margin:26px 0 12px}.panel h2:first-child{margin-top:0}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.logo-atur{display:flex;gap:16px;align-items:center;margin-bottom:16px}
+.logo-kotak{width:96px;height:96px;flex:none;border:1px dashed #8693aa;display:grid;place-items:center;text-align:center;font-size:.85rem;color:var(--redup)}
+.logo-kotak img{width:100%;height:100%;object-fit:contain}
+.tombol{display:flex;flex-wrap:wrap;gap:8px}
+input[type=color].kotak{padding:4px;width:76px;cursor:pointer}
+.contoh{position:sticky;top:20px}
+.contoh h2{font-size:1.1rem;margin-bottom:10px}
+.bingkai{overflow:hidden;background:#aab6c5;padding:14px}
+
+/* Dialog dan pemberitahuan */
+dialog{border:0;border-radius:8px;padding:22px;max-width:min(680px,calc(100vw - 24px));width:100%;color:inherit;max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:#1d2433a6}
+dialog h2{font-size:1.25rem;margin-bottom:12px}
+#dlgTanya{max-width:440px}
+#dlgNota[open]{display:flex;flex-direction:column}
+.dlg-kepala{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px;flex:none}
+.dlg-kepala h2{margin:0;overflow-wrap:anywhere}
+.tutup{border:0;background:none;width:44px;height:44px;flex:none;font-size:1.6rem;line-height:1;cursor:pointer;border-radius:6px}
+.tutup:hover{background:#eef1f6}
+.opsi{flex:none}
+dialog .tombol{margin-top:16px}
+dialog .isian{margin:14px 0 0}
+.lihat{overflow:auto;flex:0 1 auto;min-height:130px}
+#kabar{position:fixed;inset:auto;margin:0;border:0;left:50%;bottom:calc(var(--nav) + 88px);transform:translateX(-50%);z-index:20;background:var(--teks);color:#fff;border-radius:6px;padding:10px 16px;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100vw - 32px)}
+#kabar button{border:0;background:none;color:var(--kuning);font-weight:700;cursor:pointer;min-height:32px;text-decoration:underline}
+
+/* Login, memuat, akun */
+.tamu nav{display:none}
+.kartu{background:#fff;border-top:4px solid var(--ink);max-width:400px;margin:6vh auto 0;padding:28px 26px}
+.kartu h1{font-size:1.5rem;margin-bottom:18px}
+.kartu .tbl{width:100%}
+.kartu p{margin:0 0 14px}
+.akun{text-align:center;margin:28px 0 0;color:var(--redup)}
+.akun .tautan{margin-left:6px}
+.rentang{color:var(--redup);margin:0 0 12px}
+form[inert]{opacity:.6}
+
+/* Nota cetak: dipakai untuk pratinjau dan kertas */
+.struk{background:#fff;color:#111;font:10pt/1.35 var(--huruf);margin:auto;overflow-wrap:anywhere}
+.struk *{margin:0}
+.struk .s-nama{font:700 17pt/1.15 var(--judul);color:var(--ink)}
+.struk img{object-fit:contain}
+.struk .pre{white-space:pre-line}
+.struk table{width:100%;border-collapse:collapse}
+.struk .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.struk.lebar{padding:9mm}
+.struk.A5{width:148mm}.struk.A4{width:210mm;font-size:11pt;padding:14mm}
+.lebar .s-kop{display:flex;gap:4mm;align-items:flex-start;border-bottom:3px double var(--ink);padding-bottom:3mm;margin-bottom:3mm}
+.lebar .s-kop img{width:20mm;height:20mm;flex:none}
+.lebar .s-kop>div:nth-last-child(2){flex:1;min-width:0}
+.lebar .s-info{width:50mm;flex:none}
+.lebar .s-info b{color:var(--ink)}
+.lebar th{background:var(--ink);color:#fff;text-align:left;padding:1.4mm 2mm;font-weight:600}
+.lebar th.r{text-align:right}
+.lebar .s-item td{border:1px solid var(--garis);padding:1.4mm 2mm;vertical-align:top}
+.lebar tr{break-inside:avoid}.lebar thead{display:table-header-group}
+.lebar .s-kaki{display:grid;grid-template-columns:1fr 62mm;gap:6mm;margin-top:3mm;break-inside:avoid}
+.lebar .s-jml td{padding:.6mm 0}
+.lebar .s-jml .t td{border-top:2px solid var(--ink);font-weight:700;font-size:1.2em;color:var(--ink)}
+.lebar .s-ttd{display:flex;justify-content:space-around;text-align:center;margin-top:6mm;break-inside:avoid}
+.lebar .s-ttd span{display:block;margin-top:14mm;border-top:1px solid #111;width:36mm}
+.lebar .s-pesan{text-align:center;margin-top:5mm}
+.struk.kecil{color:#000;font-size:9pt}
+.struk.mm80{width:80mm;padding:3mm 4mm}.struk.mm58{width:58mm;padding:2mm 4mm;font-size:8pt}
+.kecil .s-kop{text-align:center}
+.kecil .s-kop img{max-width:26mm;max-height:20mm;filter:grayscale(1)}
+.kecil .s-nama{color:#000;font-size:13pt}
+.kecil hr{border:0;border-top:1px dashed #000;margin:1.5mm 0}
+.kecil td{padding:.3mm 0;vertical-align:top}
+.kecil .t td{font-weight:700;font-size:1.2em}
+.kecil .s-pesan{text-align:center}
+/* Model modern: kepala berwarna penuh, tanpa garis tegak */
+.m-modern .s-kop{background:var(--ink);color:#fff;border:0;padding:5mm;margin-bottom:5mm;align-items:center}
+.m-modern .s-kop img{background:#fff;padding:1mm}
+.m-modern .s-nama,.m-modern .s-info b{color:#fff}
+.m-modern th{background:none;color:var(--ink);border-bottom:2px solid var(--ink)}
+.m-modern .s-item td{border:0;border-bottom:1px solid var(--garis)}
+.m-modern .s-jml .t td{background:var(--ink);color:#fff;padding:1.5mm 2mm}
+/* Model minimalis: hitam putih, hemat tinta */
+.struk.m-minimalis{--ink:#111}
+.m-minimalis .s-kop{border-bottom:1px solid #111}
+.m-minimalis .s-nama{font:600 15pt/1.2 var(--huruf)}
+.m-minimalis th{background:none;color:#111;border-bottom:1px solid #111;padding-inline:0}
+.m-minimalis .s-item td{border:0;padding-inline:0}
+.m-minimalis .s-item tr:last-child td{border-bottom:1px solid #111}
+.m-minimalis .s-item td+td,.m-minimalis th+th{padding-left:3mm}
+.m-minimalis .s-jml .t td{border-top:1px solid #111}
+/* Model faktur: judul, kotak data, nomor urut */
+.s-judul{font:700 14pt/1.2 var(--judul);color:var(--ink);text-align:center}
+.m-faktur .s-kop{border:0;margin-bottom:1mm}
+.m-faktur .s-info{border:1px solid var(--ink);padding:2mm 3mm}
+.m-faktur .s-judul{border-block:1px solid var(--ink);padding:1.5mm;margin-bottom:3mm}
+.m-faktur .s-item td{border-color:var(--ink)}
+.m-faktur .s-item tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--ink) 7%,#fff)}
+.m-faktur .s-jml{border:1px solid var(--ink)}.m-faktur .s-jml td{padding:1mm 2mm}
+/* Model buku nota: baris kosong seperti nota kontan tulis tangan */
+.m-buku .s-item{border:2px solid var(--ink)}
+.m-buku th{background:none;color:var(--ink);border:1px solid var(--ink);text-align:center!important}
+.m-buku .s-item td{border-color:var(--ink);height:7mm}
+.m-buku .s-kop{border-bottom:0}
+/* Model kuitansi */
+.m-kuitansi .s-bingkai{border:2px solid var(--ink);outline:1px solid var(--ink);outline-offset:1mm;padding:5mm;margin:1.5mm}
+.m-kuitansi .s-info{width:38mm}margin-bottom:4mm}
+.m-kuitansi .s-isi td{padding:1.8mm 0;vertical-align:top;border-bottom:1px dotted #555}
+.m-kuitansi .s-isi td:first-child{width:38mm;border:0}
+.m-kuitansi .s-uang{font-style:italic;font-weight:600}
+.m-kuitansi .s-akhir{display:flex;justify-content:space-between;align-items:flex-end;margin-top:6mm;gap:6mm}
+.m-kuitansi .s-nilai{font:700 15pt/1.2 var(--judul);color:var(--ink);border-block:2px solid var(--ink);padding:2.5mm 5mm;white-space:nowrap}
+.m-kuitansi .s-ttd{margin:0}
+/* Model struk */
+.m-tebal .s-nama{background:#000;color:#fff;padding:1.5mm;margin-bottom:1mm}
+.m-tebal .s-jml .t td{border-block:2px solid #000;padding:1.2mm 0;font-size:1.45em}
+.m-tebal .s-kepala-item td{font-weight:700}
+.m-ringkas{line-height:1.2}.m-ringkas .s-nama{font-size:11pt}
+.m-ringkas hr{margin:.8mm 0}
+/* Pemilih model bergambar */
+.galeri{border:0;margin:0 0 18px;padding:0;min-width:0}
+.galeri legend{font-weight:600;margin-bottom:8px;padding:0}
+.galeri>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px}
+.galeri label{display:block;cursor:pointer;border:2px solid var(--garis);border-radius:6px;padding:6px;position:relative}
+.galeri label:hover{border-color:#8693aa}
+.galeri label:has(:checked){border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.galeri label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+.galeri input{accent-color:var(--ink);margin:0 6px 0 0;width:18px;height:18px;vertical-align:-3px}
+.mini{height:132px;overflow:hidden;position:relative;background:#fff;border-bottom:1px solid var(--garis);margin-bottom:8px}
+.mini .struk{position:absolute;left:0;top:0;transform-origin:0 0;margin:0}
+.pilihan{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+#cetak{display:none}
+#cetak.ukur{display:block;position:absolute;left:-9999px;top:0}
+
+/* ===== Tata letak adaptif =====
+   ponsel tegak  : sampai 760px, menu di bawah, baris barang bertumpuk
+   layar pendek  : tinggi sampai 500px (ponsel mendatar), menu di kiri
+   tablet        : 761-1099px, tabel penuh, bilah simpan di bawah
+   layar lebar   : mulai 1100px, panel simpan di samping nota
+   layar besar   : mulai 1800px, semua ukuran huruf membesar */
+main{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
+.simpan-atur{position:sticky;bottom:var(--nav);background:#fff;border-top:1px solid var(--garis);padding:10px 0;z-index:2}
+
+@media(max-width:960px){
+  .atur{grid-template-columns:minmax(0,1fr);gap:20px}
+  .contoh{position:static;order:-1}
+  .contoh .bingkai{max-height:230px}
+}
+@media(max-width:760px){
+  .buku{margin-right:14px}
+  .lembar{padding:18px 16px}
+  .kop,.bawah{grid-template-columns:minmax(0,1fr);gap:18px}
+  .kop-toko img{width:60px;height:60px}
+  .brs.kepala{display:none}
+  #baris{border-top:2px solid var(--ink);margin-top:16px}
+  .brs{grid-template-columns:3.6rem 5rem minmax(0,1fr) minmax(0,1fr);grid-template-areas:"n n n x" "q s h j";padding:6px 0}
+  .brs>*,.brs>*+.garis{border-left:0}
+  .brs .f-nama{grid-area:n;font-weight:600}.brs .hapus{grid-area:x;justify-self:end;width:44px}
+  .brs .f-qty{grid-area:q}.brs .f-sat{grid-area:s}.brs .f-harga{grid-area:h}.brs output{grid-area:j;padding:10px 4px;white-space:nowrap}
+  .brs output:not(:empty)::before{content:"= "}
+  .saring{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.saring .cari{grid-column:1/-1}
+  .daftar button{grid-template-columns:minmax(0,1fr) auto;padding:12px}
+  .daftar .nama{grid-row:2;grid-column:1/-1}
+  .panel{padding:18px 16px}
+}
+/* Ponsel, tegak maupun mendatar: menu menempel di tepi layar */
+@media(max-width:760px),(max-height:500px){
+  .merek{display:none}
+  .atas{border:0}.atas-isi{padding:0}
+  nav{position:fixed;z-index:10;align-self:stretch;background:#fff}
+  nav svg{display:block}
+  nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px;font-size:.875rem;border-radius:0}
+  nav button[aria-current=page]{background:none;color:var(--ink);box-shadow:inset 0 4px var(--ink)}
+  .judul h1{font-size:1.4rem}
+  .aksi{padding:8px 12px}
+  .aksi #baru{display:none}.hp{display:inline-block}
+  .aksi strong{font-size:1.15rem}
+}
+@media(max-width:760px) and (min-height:501px),(max-width:560px){
+  :root{--nav:calc(60px + env(safe-area-inset-bottom))}
+  main{padding:14px max(12px,env(safe-area-inset-right)) calc(var(--nav) + 24px) max(12px,env(safe-area-inset-left))}
+  nav{left:0;right:0;bottom:0;height:var(--nav);padding-bottom:env(safe-area-inset-bottom);border-top:1px solid var(--garis)}
+  nav button{flex:1}
+  .aksi{margin:0 -12px}
+  /* Dialog menjadi lembar dari bawah agar tombol dekat jempol */
+  dialog{margin:auto 0 0;max-width:none;border-radius:14px 14px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));max-height:94dvh}
+  dialog .tombol{display:grid;grid-template-columns:1fr 1fr}
+  #dlgNota .utama{grid-column:1/-1}
+  dialog .tbl{padding-inline:8px}
+}
+@media(max-height:500px) and (min-width:561px){
+  body{padding-left:calc(76px + env(safe-area-inset-left))}
+  main{padding:12px max(16px,env(safe-area-inset-right)) 16px 16px}
+  nav{left:0;top:0;bottom:0;width:calc(76px + env(safe-area-inset-left));padding-left:env(safe-area-inset-left);flex-direction:column;border-right:1px solid var(--garis)}
+  nav button{flex:1}
+  nav button[aria-current=page]{box-shadow:inset 4px 0 var(--ink)}
+  .aksi{padding:4px 12px}
+  .aksi-total{display:flex;gap:8px;align-items:baseline}
+  #kabar{bottom:62px}
+}
+/* Pratinjau dan tombol berdampingan bila lebarnya cukup */
+@media(min-width:961px),(max-height:500px) and (min-width:561px){
+  #dlgNota{max-width:min(980px,calc(100vw - 24px));height:min(760px,calc(100dvh - 24px))}
+  #dlgNota[open]{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 236px;gap:0 22px}
+  .dlg-kepala{grid-column:1/-1}
+  .opsi{overflow:auto;padding:3px}
+  .opsi .isian{margin:0 0 12px}.pilihan{grid-template-columns:minmax(0,1fr)}
+  .opsi .tombol{display:grid}
+}
+@media(max-height:500px){dialog{padding:12px 16px}.dlg-kepala{margin-bottom:4px}}
+@media(min-width:1100px) and (min-height:501px){
+  .atas-isi,main{max-width:1220px}
+  #fNota{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:44px;align-items:start}
+  .buku{max-width:none;width:100%}
+  .aksi{top:24px;bottom:auto;margin:0;width:100%;flex-direction:column;align-items:stretch;padding:20px;box-shadow:none}
+  .aksi-total{margin:0 0 8px}.aksi strong{font-size:1.7rem}
+  .aksi .utama{order:-1}.aksi-total{order:-2}
+}
+@media(min-width:1800px) and (min-height:900px){
+  html{font-size:118%}
+  .atas-isi,main{max-width:1500px}
+  #fNota{grid-template-columns:minmax(0,1fr) 320px}
+  .kop{grid-template-columns:1fr 360px}.bawah{grid-template-columns:1fr 440px}
+}
+/* Ponsel sempit: harga jutaan tetap terbaca utuh */
+@media(max-width:420px){
+  .brs{grid-template-columns:2.8rem 3.6rem minmax(0,1fr) minmax(0,1fr)}
+  .brs .garis{padding-inline:4px}
+  .brs output:not(:empty)::before{content:none}
+}
+@media(max-width:340px){
+  .brs{grid-template-columns:3.4rem 4.4rem minmax(0,1fr) 44px;grid-template-areas:"n n n x" "q s h h" "j j j j"}
+  .brs output:empty{display:none}
+  .brs output:not(:empty)::before{content:"Jumlah "}
+  .saring{grid-template-columns:minmax(0,1fr)}
+  .dua{grid-template-columns:minmax(0,1fr)}
+  .logo-atur{flex-wrap:wrap}
+  .aksi strong{font-size:1rem}
+}
+@media print{
+  html,body{background:#fff;margin:0}
+  body{padding:0!important}
+  body>*:not(#cetak){display:none!important}
+  #cetak{display:block!important;position:static!important}
+  .struk{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .struk.lebar{width:auto;padding:0}
+}
+</style>
+<style id="aturKertas"></style>
+</head>
+<body>
+<noscript>Aplikasi ini memerlukan JavaScript.</noscript>
+<header class="atas"><div class="atas-isi">
+  <div class="merek" id="merek"></div>
+  <nav aria-label="Menu utama">
+    <button data-hal="buat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Buat nota</button>
+    <button data-hal="riwayat"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Riwayat</button>
+    <button data-hal="atur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-5h4v5"/></svg>Atur toko</button>
+  </nav>
+</div></header>
+<div class="peringatan" id="peringatan" role="alert" hidden></div>
+
+<main>
+<!-- ================= MASUK ================= -->
+<section id="hal-masuk" hidden>
+  <form class="kartu" id="fMasuk">
+    <h1>Masuk ke nota toko</h1>
+    <label class="isian"><span>Nama pengguna</span><input class="kotak" id="mPengguna" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" required></label>
+    <label class="isian"><span>Kata sandi</span><input class="kotak" id="mSandi" type="password" autocomplete="current-password" maxlength="200" required></label>
+    <p class="galat" id="mGalat" role="alert" hidden></p>
+    <button class="tbl utama" id="mTombol">Masuk</button>
+  </form>
+</section>
+<section id="hal-muat" hidden>
+  <div class="kartu" role="status"><p id="muatPesan"></p><button class="tbl utama" id="muatLagi" hidden>Coba lagi</button></div>
+</section>
+
+<!-- ================= BUAT NOTA ================= -->
+<section id="hal-buat" hidden>
+  <form id="fNota" autocomplete="off" novalidate>
+  <div class="buku"><div class="lembar">
+    <div class="kop">
+      <div class="kop-toko" id="kopToko"></div>
+      <div class="kop-data">
+        <span>Nota no.</span><output id="noNota"></output>
+        <label for="tgl">Tanggal</label><input class="garis" type="date" id="tgl" required>
+        <label for="kepada">Kepada</label><input class="garis" id="kepada" maxlength="80" placeholder="Nama pembeli">
+        <label for="telp">No. WA</label><input class="garis" id="telp" type="tel" maxlength="20" placeholder="Boleh kosong">
+      </div>
+    </div>
+    <div class="brs kepala" aria-hidden="true"><span>Banyak</span><span>Satuan</span><span>Nama barang</span><span class="angka">Harga</span><span class="angka">Jumlah</span><span></span></div>
+    <div id="baris"></div>
+    <datalist id="dlBarang"></datalist>
+    <datalist id="dlSatuan"><option>pcs<option>kg<option>gram<option>liter<option>pak<option>dus<option>lusin<option>meter<option>ikat<option>botol</datalist>
+    <button type="button" class="tautan" id="tambah">Tambah baris</button>
+    <p class="galat" id="galat" role="alert" hidden></p>
+    <div class="bawah">
+      <div>
+        <p class="terbilang" id="terbilang"></p>
+        <label class="isian"><span>Catatan</span><textarea class="kotak" id="catatan" maxlength="300" placeholder="Misalnya: diambil hari Sabtu"></textarea></label>
+        <button type="button" class="tautan hp" data-baru>Mulai nota baru</button>
+      </div>
+      <div class="hitung">
+        <span>Subtotal</span><output class="angka" id="oSub"></output>
+        <label for="diskon">Diskon</label><div class="pasangan"><select class="garis" id="diskonJenis" aria-label="Jenis diskon"><option value="rp">Rp</option><option value="persen">%</option></select><input class="garis angka" id="diskon" inputmode="decimal" placeholder="0"></div>
+        <label for="ppn">PPN (%)</label><input class="garis angka" id="ppn" inputmode="decimal" placeholder="0">
+        <label for="ongkir">Ongkir / biaya lain</label><input class="garis angka uang" id="ongkir" inputmode="numeric" placeholder="0">
+        <span class="total">Total</span><output class="angka total" id="oTotal"></output>
+        <label for="metode">Pembayaran</label><select class="garis" id="metode"><option>Tunai</option><option>Transfer</option><option>QRIS</option><option>Belum lunas</option></select>
+        <label for="bayar" id="lBayar">Uang diterima</label><input class="garis angka uang" id="bayar" inputmode="numeric">
+        <span id="lKembali">Kembali</span><output class="angka" id="oKembali"></output>
+      </div>
+    </div>
+  </div></div>
+  <div class="aksi"><div class="aksi-total"><span>Total</span><strong id="aksiTotal"></strong></div>
+    <button type="button" class="tbl" id="baru" data-baru>Nota baru</button>
+    <button class="tbl utama" id="simpan">Simpan nota</button></div>
+  </form>
+</section>
+
+<!-- ================= RIWAYAT ================= -->
+<section id="hal-riwayat" hidden>
+  <div class="judul"><h1>Riwayat nota</h1><div class="tombol"><button class="tbl" id="segarkan">Muat ulang</button><button class="tbl" id="csv">Unduh untuk Excel</button></div></div>
+  <div class="saring">
+    <label class="isian cari"><span>Cari</span><input class="kotak" type="search" id="cari" placeholder="Nomor, pembeli, atau barang"></label>
+    <label class="isian"><span>Dari tanggal</span><input class="kotak" type="date" id="dari"></label>
+    <label class="isian"><span>Sampai</span><input class="kotak" type="date" id="sampai"></label>
+    <label class="isian"><span>Status</span><select class="kotak" id="status"><option value="">Semua</option><option value="lunas">Lunas</option><option value="sisa">Belum lunas</option></select></label>
+  </div>
+  <p class="ringkas" id="ringkas" aria-live="polite"></p>
+  <p class="rentang" id="rentang" hidden><span></span> <button class="tautan" id="muatSemua">Muat semua nota</button></p>
+  <ul class="daftar" id="daftar"></ul>
+  <div class="kosong" id="kosong" hidden><p></p><button class="tbl utama"></button></div>
+  <p style="text-align:center"><button class="tbl" id="lagi" hidden>Tampilkan lebih banyak</button></p>
+</section>
+
+<!-- ================= ATUR TOKO ================= -->
+<section id="hal-atur" hidden>
+  <div class="judul"><h1>Atur toko</h1></div>
+  <div class="atur">
+    <form class="panel" id="fToko" autocomplete="off">
+      <h2>Identitas toko</h2>
+      <div class="logo-atur"><div class="logo-kotak" id="logoKotak"></div>
+        <div><div class="tombol"><button type="button" class="tbl" id="pilihLogo">Pilih logo</button><button type="button" class="tbl bahaya" id="hapusLogo">Hapus logo</button></div>
+        <small class="bantu">Gambar JPG, PNG, atau WebP. Ukurannya disesuaikan otomatis.</small></div>
+        <input type="file" id="fileLogo" accept="image/png,image/jpeg,image/webp" hidden></div>
+      <label class="isian"><span>Nama toko</span><input class="kotak" id="tNama" maxlength="60" required></label>
+      <label class="isian"><span>Keterangan usaha</span><input class="kotak" id="tSlogan" maxlength="100" placeholder="Misalnya: Sembako dan kebutuhan harian"></label>
+      <label class="isian"><span>Alamat</span><textarea class="kotak" id="tAlamat" maxlength="200"></textarea></label>
+      <label class="isian"><span>Telepon / WhatsApp</span><input class="kotak" id="tTelp" maxlength="40"></label>
+      <label class="isian"><span>Warna nota</span><input class="kotak" type="color" id="tWarna"><small> Warna terlalu muda digelapkan agar tetap terbaca.</small></label>
+      <h2>Model nota</h2>
+      <fieldset class="galeri"><legend>Untuk kertas A5 dan A4</legend><div id="galModel"></div></fieldset>
+      <fieldset class="galeri"><legend>Untuk printer struk</legend><div id="galModelStruk"></div></fieldset>
+      <h2>Isi nota</h2>
+      <label class="isian"><span>Pesan penutup</span><textarea class="kotak" id="tPesan" maxlength="200"></textarea></label>
+      <div class="dua">
+        <label class="isian"><span>Awalan nomor</span><input class="kotak" id="tAwalan" maxlength="12"></label>
+        <label class="isian"><span>Nomor berikutnya</span><input class="kotak" id="tNomor" type="number" min="1" max="9999999" step="1" required></label>
+        <label class="isian"><span>PPN bawaan (%)</span><input class="kotak" id="tPpn" type="number" min="0" max="100" step="any"></label>
+        <label class="isian"><span>Ukuran kertas</span><select class="kotak" id="tKertas"></select></label>
+      </div>
+      <div class="simpan-atur"><button class="tbl utama" id="simpanToko">Simpan pengaturan</button></div>
+      <h2>Cadangan data</h2>
+      <p class="bantu" style="margin-top:0">Data tersimpan di Google Sheets. Cadangan berguna untuk arsip, atau untuk memindahkan nota dari aplikasi versi lama ke sini.</p>
+      <div class="tombol"><button type="button" class="tbl" id="cadang">Unduh cadangan</button><button type="button" class="tbl" id="pulih">Tambahkan dari cadangan</button></div>
+      <input type="file" id="filePulih" accept=".json,application/json" hidden>
+    </form>
+    <div class="contoh"><h2>Contoh hasil cetak</h2><div class="bingkai" id="contoh"></div></div>
+  </div>
+</section>
+<p class="akun" id="akun" hidden><span></span><button class="tautan" id="keluar">Keluar</button></p>
+</main>
+
+<dialog id="dlgNota" aria-labelledby="dlgJudul">
+  <div class="dlg-kepala"><h2 id="dlgJudul"></h2><button class="tutup" id="aTutup" aria-label="Tutup">&times;</button></div>
+  <div class="bingkai lihat" id="lihat" tabindex="0" aria-label="Pratinjau nota"></div>
+  <div class="opsi"><div class="pilihan"><label class="isian"><span>Ukuran kertas</span><select class="kotak" id="kertas"></select></label>
+  <label class="isian"><span>Model nota</span><select class="kotak" id="model"></select></label></div>
+  <div class="tombol">
+    <button class="tbl utama" id="aCetak">Cetak / simpan PDF</button>
+    <button class="tbl" id="aWa">Kirim ke WhatsApp</button>
+    <button class="tbl" id="aUbah">Ubah</button>
+    <button class="tbl" id="aSalin">Salin jadi nota baru</button>
+    <button class="tbl bahaya" id="aHapus">Hapus</button>
+  </div></div>
+</dialog>
+<dialog id="dlgTanya" aria-labelledby="tanyaJudul"><h2 id="tanyaJudul"></h2><p id="tanyaIsi" style="margin:0"></p>
+  <div class="tombol"><button class="tbl utama" id="tanyaYa"></button><button class="tbl" id="tanyaTidak">Batal</button></div></dialog>
+<div id="kabar" role="status" hidden></div>
+<div id="cetak"></div>
+
+<script src="config.js"></script>
+<script>
+"use strict";
+/* ---------- Alat bantu ---------- */
+const $ = id => document.getElementById(id);
+// Membuat elemen; teks selalu masuk sebagai teks biasa, bukan HTML.
+function el(tag, attr = {}, ...isi) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attr)) {
+    if (k === "class") e.className = v;
+    else if (k in e && k !== "list") e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  e.append(...isi.filter(x => x !== null && x !== undefined && x !== ""));
+  return e;
+}
+const fAngka = n => new Intl.NumberFormat("id-ID", {maximumFractionDigits: 3}).format(n);
+const rp = n => (n < 0 ? "-" : "") + "Rp" + fAngka(Math.abs(n));
+const bacaUang = s => { const d = String(s).split(",")[0].replace(/\D/g, "").slice(0, 12); return d ? Number(d) : null; };
+// "1,5" dan "1.5" = satu setengah; "1.500" = seribu lima ratus.
+function bacaDesimal(s) {
+  s = String(s).trim();
+  if (!s) return null;
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, "");
+  s = s.replace(",", ".");
+  return /^(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN;
+}
+const tulisDesimal = n => n === null || n === undefined ? "" : String(n).replace(".", ",");
+function hariIni() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
+const fTanggal = t => { const [y, m, d] = t.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("id-ID", {day: "numeric", month: "short", year: "numeric"}); };
+function terbilang(n) {
+  const s = ["", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh", "sebelas"];
+  const f = n => n < 12 ? s[n] : n < 20 ? s[n - 10] + " belas" : n < 100 ? s[Math.floor(n / 10)] + " puluh " + f(n % 10)
+    : n < 200 ? "seratus " + f(n - 100) : n < 1e3 ? s[Math.floor(n / 100)] + " ratus " + f(n % 100)
+    : n < 2e3 ? "seribu " + f(n - 1e3) : n < 1e6 ? f(Math.floor(n / 1e3)) + " ribu " + f(n % 1e3)
+    : n < 1e9 ? f(Math.floor(n / 1e6)) + " juta " + f(n % 1e6) : n < 1e12 ? f(Math.floor(n / 1e9)) + " miliar " + f(n % 1e9)
+    : f(Math.floor(n / 1e12)) + " triliun " + f(n % 1e12);
+  const t = (n ? f(n) : "nol").replace(/\s+/g, " ").trim() + " rupiah";
+  return t[0].toUpperCase() + t.slice(1);
+}
+// Menggelapkan warna sampai kontras terhadap putih minimal 4,5:1.
+function warnaTinta(hex) {
+  let c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const lum = () => c.map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
+  while (1.05 / (lum() + .05) < 4.5) c = c.map(v => Math.floor(v * .94));
+  return "#" + c.map(v => v.toString(16).padStart(2, "0")).join("");
+}
+function unduh(nama, isi, tipe) {
+  const a = el("a", {href: URL.createObjectURL(new Blob([isi], {type: tipe})), download: nama});
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+let jamKabar;
+function kabar(teks, labelAksi, aksi) {
+  const k = $("kabar"); k.replaceChildren(el("span", {}, teks));
+  if (aksi) k.append(el("button", {onclick: () => { k.hidden = true; aksi(); }}, labelAksi));
+  k.hidden = false; clearTimeout(jamKabar);
+  if (k.showPopover) { k.popover = "manual"; if (k.matches(":popover-open")) k.hidePopover(); k.showPopover(); } // supaya terlihat di atas dialog
+  jamKabar = setTimeout(() => k.hidden = true, aksi ? 8000 : 4000);
+}
+function tanya(judul, isi, ya) {
+  const d = $("dlgTanya");
+  $("tanyaJudul").textContent = judul; $("tanyaIsi").textContent = isi; $("tanyaYa").textContent = ya;
+  d.returnValue = ""; d.showModal();
+  return new Promise(r => d.addEventListener("close", () => r(d.returnValue === "ya"), {once: true}));
+}
+$("tanyaYa").onclick = () => $("dlgTanya").close("ya");
+$("tanyaTidak").onclick = () => $("dlgTanya").close("");
+
+/* ---------- Data dan penyimpanan ---------- */
+const KUNCI_TOKEN = "notaToko.token", KUNCI_DRAF = "notaToko.online.draf";
+const KERTAS = {A5: "A5 (nota biasa)", A4: "A4", mm80: "Struk 80 mm", mm58: "Struk 58 mm"};
+const MODEL = {klasik: "Klasik", modern: "Modern", minimalis: "Minimalis", faktur: "Faktur", buku: "Buku nota", kuitansi: "Kuitansi"};
+const MODEL_STRUK = {standar: "Standar", ringkas: "Ringkas", tebal: "Tebal"};
+const modelUntuk = kertas => kertas.startsWith("mm") ? MODEL_STRUK : MODEL;
+const modelBawaan = (kertas, t = db.toko) => kertas.startsWith("mm") ? t.modelStruk : t.model;
+const METODE = ["Tunai", "Transfer", "QRIS", "Belum lunas"];
+const TOKO_AWAL = {nama: "Nama Toko Anda", slogan: "", alamat: "", telp: "", logo: "", warna: "#1f3fa8",
+  pesan: "Terima kasih sudah berbelanja.", awalan: "NT-", nomor: 1, ppn: 0, kertas: "A5", model: "klasik", modelStruk: "standar"};
+
+const teks = (v, n) => typeof v === "string" ? v.slice(0, n) : "";
+const bil = (v, min, max, cad) => typeof v === "number" && isFinite(v) && v >= min && v <= max ? v : cad;
+// Data dari file cadangan atau penyimpanan dibersihkan dulu agar tidak merusak aplikasi.
+function rapikanToko(t = {}) {
+  t = t || {};
+  return {nama: teks(t.nama, 60) || TOKO_AWAL.nama, slogan: teks(t.slogan, 100), alamat: teks(t.alamat, 200), telp: teks(t.telp, 40),
+    logo: /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(t.logo) ? t.logo : "",
+    warna: /^#[0-9a-f]{6}$/i.test(t.warna) ? t.warna : TOKO_AWAL.warna,
+    pesan: typeof t.pesan === "string" ? teks(t.pesan, 200) : TOKO_AWAL.pesan,
+    awalan: typeof t.awalan === "string" ? teks(t.awalan, 12) : TOKO_AWAL.awalan,
+    nomor: Math.floor(bil(t.nomor, 1, 9999999, 1)), ppn: bil(t.ppn, 0, 100, 0),
+    kertas: Object.hasOwn(KERTAS, t.kertas) ? t.kertas : "A5",
+    model: Object.hasOwn(MODEL, t.model) ? t.model : "klasik", modelStruk: Object.hasOwn(MODEL_STRUK, t.modelStruk) ? t.modelStruk : "standar"};
+}
+function rapikanNota(n) {
+  if (!n || typeof n !== "object" || !Array.isArray(n.item)) return null;
+  return {id: teks(n.id, 40), no: teks(n.no, 30), tgl: /^\d{4}-\d\d-\d\d$/.test(n.tgl) ? n.tgl : hariIni(),
+    kepada: teks(n.kepada, 80), telp: teks(n.telp, 20), catatan: teks(n.catatan, 300),
+    item: n.item.filter(i => i && typeof i === "object").map(i => ({qty: bil(i.qty, 0, 1e6, null), satuan: teks(i.satuan, 12), nama: teks(i.nama, 100), harga: bil(i.harga, 0, 1e12, null)})),
+    diskonJenis: n.diskonJenis === "persen" ? "persen" : "rp", diskon: bil(n.diskon, 0, 1e12, 0), ppn: bil(n.ppn, 0, 100, 0),
+    ongkir: bil(n.ongkir, 0, 1e12, 0), metode: METODE.includes(n.metode) ? n.metode : "Tunai", bayar: bil(n.bayar, 0, 1e12, null), versi: bil(n.versi, 1, 1e9, 1), kunci: teks(n.kunci, 40),
+    // Cadangan versi lama menyimpan waktu sebagai angka.
+    dibuat: typeof n.dibuat === "number" && n.dibuat > 0 ? new Date(n.dibuat - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 19).replace("T", " ") : teks(n.dibuat, 19)};
+}
+function rapikanDb(d) {
+  d = d || {};
+  return {toko: rapikanToko(d.toko), nota: (Array.isArray(d.nota) ? d.nota : []).map(rapikanNota).filter(n => n && n.id && n.no)};
+}
+const idAcak = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
+let db = rapikanDb(null);      // salinan data server di memori
+let saya = {nama: "", peran: ""}, mulaiMuat = "", waktuMuat = 0, urutanUbah = 0;
+
+/* ---------- Hubungan ke server Apps Script ---------- */
+const URL_SAH = typeof API_URL === "string" && /^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/.test(API_URL);
+let token = "";
+try { token = localStorage.getItem(KUNCI_TOKEN) || ""; } catch (e) {}
+function simpanToken(t) { token = t; try { t ? localStorage.setItem(KUNCI_TOKEN, t) : localStorage.removeItem(KUNCI_TOKEN); } catch (e) {} }
+const galatApi = (kode, pesan) => Object.assign(new Error(pesan), {kode});
+
+async function api(aksi, data = {}) {
+  const henti = new AbortController(), jam = setTimeout(() => henti.abort(), 60000);
+  let j;
+  try {
+    // text/plain menghindari pemeriksaan CORS yang tidak didukung Apps Script.
+    const r = await fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({aksi, token, data}), credentials: "omit", signal: henti.signal});
+    j = await r.json();
+  } catch (e) { throw galatApi("JARINGAN", "Server tidak bisa dihubungi. Periksa koneksi internet, lalu coba lagi."); }
+  finally { clearTimeout(jam); }
+  if (j && j.ok) return j.data;
+  throw galatApi(j && j.kode || "SERVER", j && j.pesan || "Server memberi jawaban yang tidak dikenal.");
+}
+// Menampilkan kesalahan; sesi yang habis membawa pengguna ke layar masuk tanpa menghapus draf.
+function tampilGalat(e) {
+  if (!e.kode) { console.error(e); e = galatApi("APLIKASI", "Terjadi kesalahan di aplikasi. Muat ulang halaman, lalu coba lagi."); }
+  if (e.kode === "SESI") { keLogin(e.message); return; }
+  kabar(e.message);
+}
+// Mengunci tombol selama proses berjalan supaya tidak terkirim dua kali.
+async function sibuk(tombol, label, fn) {
+  if (tombol.disabled) return;
+  const lama = tombol.textContent;
+  tombol.disabled = true; tombol.textContent = label;
+  try { return await fn(); }
+  catch (e) { tampilGalat(e); }
+  finally { tombol.disabled = false; tombol.textContent = lama; }
+}
+const admin = () => saya.peran === "admin";
+function tanggalLalu(hari) { const d = new Date(); d.setDate(d.getDate() - hari); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
+async function muat(dari = mulaiMuat) {
+  const urut = urutanUbah, d = await api("muat", {dari});
+  if (urut !== urutanUbah) return muat(dari); // ada nota tersimpan selagi memuat, jadi ambil lagi
+  db = rapikanDb(d); saya = d.saya; mulaiMuat = dari; waktuMuat = Date.now();
+}
+function gantiNota(n) {
+  urutanUbah++;
+  n = rapikanNota(n);
+  const x = db.nota.findIndex(a => a.id === n.id);
+  if (x >= 0) db.nota[x] = n; else db.nota.push(n);
+  segarKamus(); return n;
+}
+function nomorBaru(d = db) {
+  const ada = new Set(d.nota.map(n => n.no));
+  let i = d.toko.nomor;
+  while (ada.has(d.toko.awalan + String(i).padStart(4, "0"))) i++;
+  return {no: d.toko.awalan + String(i).padStart(4, "0"), i};
+}
+const jumlahItem = i => Math.round((i.qty || 0) * (i.harga || 0));
+function hitung(n) {
+  const sub = n.item.reduce((a, i) => a + jumlahItem(i), 0);
+  const diskon = Math.min(sub, n.diskonJenis === "persen" ? Math.round(sub * Math.min(n.diskon, 100) / 100) : n.diskon);
+  const pajak = Math.round((sub - diskon) * n.ppn / 100);
+  const total = sub - diskon + pajak + n.ongkir;
+  // Uang diterima kosong berarti uang pas, kecuali nota ditandai belum lunas.
+  const bayar = n.bayar ?? (n.metode === "Belum lunas" ? 0 : total);
+  return {sub, diskon, pajak, total, bayar, kembali: Math.max(0, bayar - total), sisa: Math.max(0, total - bayar)};
+}
+
+/* ---------- Tampilan nota (cetak dan pratinjau) ---------- */
+function buatStruk(n, kertas, t = db.toko, model = modelBawaan(kertas, t)) {
+  const h = hitung(n), kecil = kertas.startsWith("mm");
+  const br = (a, b, c = "") => el("tr", {class: c}, el("td", {}, a), el("td", {class: "r"}, b));
+  const jml = el("table", {class: "s-jml"}, el("tbody", {},
+    ...(h.sub !== h.total ? [br("Subtotal", rp(h.sub))] : []),
+    ...(h.diskon ? [br("Diskon" + (n.diskonJenis === "persen" ? ` ${fAngka(n.diskon)}%` : ""), "-" + rp(h.diskon))] : []),
+    ...(h.pajak ? [br(`PPN ${fAngka(n.ppn)}%`, rp(h.pajak))] : []),
+    ...(n.ongkir ? [br("Ongkir / biaya lain", rp(n.ongkir))] : []),
+    br("Total", rp(h.total), "t"),
+    br(n.metode === "Belum lunas" ? "Uang muka" : `Bayar (${n.metode})`, rp(h.bayar)),
+    h.sisa ? br("Sisa tagihan", rp(h.sisa)) : br("Kembali", rp(h.kembali))));
+  const logo = t.logo ? el("img", {src: t.logo, alt: ""}) : null;
+  const toko = el("div", {}, el("p", {class: "s-nama"}, t.nama), t.slogan && el("p", {}, t.slogan),
+    t.alamat && el("p", {class: "pre"}, t.alamat), t.telp && el("p", {}, "Telp/WA: " + t.telp));
+  const pesan = t.pesan && el("p", {class: "s-pesan pre"}, t.pesan);
+  if (kecil) {
+    const isi = el("tbody");
+    if (model === "tebal") isi.append(el("tr", {class: "s-kepala-item"}, el("td", {}, "Barang"), el("td", {class: "r"}, "Jumlah")));
+    for (const i of n.item) if (model === "ringkas") isi.append(br(`${fAngka(i.qty)}${i.satuan ? " " + i.satuan : "x"} ${i.nama}`, fAngka(jumlahItem(i))));
+    else isi.append(
+      el("tr", {}, el("td", {colSpan: 2}, i.nama)),
+      br(`${fAngka(i.qty)}${i.satuan ? " " + i.satuan : ""} x ${fAngka(i.harga)}`, fAngka(jumlahItem(i))));
+    return el("div", {class: `struk kecil ${kertas} m-${model}`}, el("div", {class: "s-kop"}, logo, toko), el("hr"),
+      el("table", {}, el("tbody", {}, br("No.", n.no), br("Tanggal", fTanggal(n.tgl)), ...(n.kepada ? [br("Kepada", n.kepada)] : []))), el("hr"),
+      el("table", {}, isi), el("hr"), jml, el("hr"),
+      n.catatan && el("p", {class: "pre"}, "Catatan: " + n.catatan), pesan);
+  }
+  const kelas = `struk lebar ${kertas} m-${model}`;
+  if (model === "kuitansi") {
+    const terima = Math.min(h.bayar, h.total), isi = (a, b, c = "") => el("tr", {}, el("td", {}, a), el("td", {class: c}, b));
+    return el("div", {class: kelas}, el("div", {class: "s-bingkai"},
+      el("div", {class: "s-kop"}, logo, toko, el("div", {class: "s-info"}, el("p", {}, "No. ", el("b", {}, n.no)), el("p", {}, "Tanggal: " + fTanggal(n.tgl)))),
+      el("p", {class: "s-judul"}, "Kuitansi"),
+      el("table", {class: "s-isi"}, el("tbody", {}, isi("Sudah terima dari", n.kepada || "-"), isi("Uang sejumlah", terbilang(terima), "s-uang"),
+        isi("Untuk pembayaran", n.item.map(i => `${i.nama} ${fAngka(i.qty)}${i.satuan ? " " + i.satuan : ""}`).join(", ")),
+        ...(h.sisa ? [isi("Sisa tagihan", `${rp(h.sisa)} dari total ${rp(h.total)}`)] : []), ...(n.catatan ? [isi("Catatan", n.catatan, "pre")] : []))),
+      el("div", {class: "s-akhir"}, el("div", {class: "s-nilai"}, rp(terima)), el("div", {class: "s-ttd"}, el("div", {}, "Penerima uang", el("span")))), pesan));
+  }
+  const nomor = model === "faktur";
+  // Buku nota selalu punya sejumlah baris, sisanya dibiarkan kosong.
+  const kosong = model === "buku" ? Math.max(0, (kertas === "A4" ? 18 : 10) - n.item.length) : 0;
+  const th = (x, c = "") => el("th", {class: c}, x);
+  return el("div", {class: kelas},
+    el("div", {class: "s-kop"}, logo, toko, el("div", {class: "s-info"},
+      el("p", {}, "Nota no. ", el("b", {}, n.no)), el("p", {}, "Tanggal: " + fTanggal(n.tgl)),
+      el("p", {}, "Kepada: " + (n.kepada || "-")), n.telp && el("p", {}, "WA: " + n.telp))),
+    nomor ? el("p", {class: "s-judul"}, "Faktur penjualan") : null,
+    el("table", {class: "s-item"}, el("thead", {}, el("tr", {}, nomor ? th("No.") : null, th("Banyak"), th("Nama barang"), th("Harga", "r"), th("Jumlah", "r"))),
+      el("tbody", {}, ...n.item.map((i, x) => el("tr", {}, nomor ? el("td", {}, String(x + 1)) : null, el("td", {}, fAngka(i.qty) + (i.satuan ? " " + i.satuan : "")), el("td", {}, i.nama),
+        el("td", {class: "r"}, fAngka(i.harga)), el("td", {class: "r"}, fAngka(jumlahItem(i))))),
+        ...Array.from({length: kosong}, () => el("tr", {}, el("td"), el("td"), el("td"), el("td"))))),
+    el("div", {class: "s-kaki"}, el("div", {}, el("p", {}, el("i", {}, "Terbilang: " + terbilang(h.total))),
+      n.catatan && el("p", {class: "pre", style: "margin-top:2mm"}, "Catatan: " + n.catatan)), jml),
+    el("div", {class: "s-ttd"}, el("div", {}, "Penerima", el("span")), el("div", {}, "Hormat kami", el("span"))), pesan);
+}
+// Mengecilkan pratinjau agar muat di wadahnya.
+function pasang(wadah, struk) {
+  wadah.replaceChildren(struk);
+  const muat = wadah.clientWidth - 28;
+  if (muat > 0) struk.style.zoom = Math.min(1, muat / struk.offsetWidth);
+}
+async function cetak(n, kertas, model) {
+  const c = $("cetak"), s = buatStruk(n, kertas, db.toko, model);
+  c.replaceChildren(s);
+  await Promise.all([...c.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
+  let atur;
+  if (kertas.startsWith("mm")) { // kertas gulung: tinggi halaman mengikuti isi
+    c.className = "ukur"; const tinggi = Math.ceil(s.getBoundingClientRect().height * 25.4 / 96) + 6; c.className = "";
+    const lebar = kertas.slice(2);
+    atur = `@page{size:${lebar}mm ${Math.max(tinggi, Number(lebar) + 1)}mm;margin:0}`;
+  } else atur = `@page{size:${kertas} portrait;margin:${kertas === "A4" ? 14 : 9}mm}`;
+  $("aturKertas").textContent = atur;
+  const judul = document.title; document.title = "Nota " + n.no; // menjadi nama file PDF
+  window.print();
+  document.title = judul;
+}
+function pesanWa(n) {
+  const h = hitung(n), t = db.toko;
+  return [`*${t.nama}*`, `Nota ${n.no}, ${fTanggal(n.tgl)}`, ...(n.kepada ? [`Kepada: ${n.kepada}`] : []), "",
+    ...n.item.map(i => `${i.nama}\n${fAngka(i.qty)}${i.satuan ? " " + i.satuan : ""} x ${rp(i.harga)} = ${rp(jumlahItem(i))}`), "",
+    h.diskon && `Diskon: -${rp(h.diskon)}`, h.pajak && `PPN: ${rp(h.pajak)}`, n.ongkir && `Ongkir / biaya lain: ${rp(n.ongkir)}`,
+    `*Total: ${rp(h.total)}*`, h.sisa ? `Sudah dibayar: ${rp(h.bayar)}\nSisa tagihan: ${rp(h.sisa)}` : "Status: lunas",
+    ...(n.catatan ? [`Catatan: ${n.catatan}`] : []), ...(t.pesan ? ["", t.pesan] : [])].filter(x => x || x === "").join("\n");
+}
+
+/* ---------- Halaman: buat nota ---------- */
+const barisKosong = () => ({qty: null, satuan: "", nama: "", harga: null});
+const notaKosong = () => ({id: "", no: "", tgl: hariIni(), kepada: "", telp: "", catatan: "", item: Array.from({length: innerWidth < 760 ? 1 : 3}, barisKosong),
+  diskonJenis: "rp", diskon: 0, ppn: db.toko.ppn, ongkir: 0, metode: "Tunai", bayar: null, dibuat: "", versi: 1, kunci: idAcak()});
+let draf, kotor = false;
+try { const s = JSON.parse(localStorage.getItem(KUNCI_DRAF)); draf = rapikanNota(s); kotor = !!draf; } catch (e) {}
+if (!draf) draf = notaKosong();
+if (!draf.item.length) draf.item.push(barisKosong());
+if (!draf.kunci) draf.kunci = idAcak();
+
+function simpanDraf() {
+  kotor = true;
+  try { localStorage.setItem(KUNCI_DRAF, JSON.stringify(draf)); } catch (e) {}
+}
+function hapusDraf() { kotor = false; try { localStorage.removeItem(KUNCI_DRAF); } catch (e) {} }
+
+// Memberi titik ribuan sambil mengetik tanpa membuat kursor melompat.
+function formatUang(inp) {
+  const kanan = inp.value.slice(inp.selectionEnd).replace(/\D/g, "").length;
+  const v = bacaUang(inp.value);
+  inp.value = v === null ? "" : fAngka(v);
+  let p = inp.value.length, k = kanan;
+  while (k > 0 && p > 0) if (/\d/.test(inp.value[--p])) k--;
+  inp.setSelectionRange(p, p);
+  return v;
+}
+function buatBaris(item, idx) {
+  const lbl = x => `${x}, baris ${idx + 1}`;
+  const jml = el("output", {class: "angka"});
+  const segar = () => { jml.textContent = item.harga !== null && item.qty ? fAngka(jumlahItem(item)) : ""; };
+  const qty = el("input", {class: "garis f-qty", inputMode: "decimal", placeholder: "Jml", maxLength: 9, value: tulisDesimal(item.qty), "aria-label": lbl("Banyak")});
+  const sat = el("input", {class: "garis f-sat", placeholder: "Satuan", maxLength: 12, value: item.satuan, list: "dlSatuan", "aria-label": lbl("Satuan")});
+  const nama = el("input", {class: "garis f-nama", placeholder: "Nama barang", maxLength: 100, value: item.nama, list: "dlBarang", "aria-label": lbl("Nama barang")});
+  const harga = el("input", {class: "garis angka f-harga", inputMode: "numeric", placeholder: "Harga", value: item.harga === null ? "" : fAngka(item.harga), "aria-label": lbl("Harga")});
+  const ubah = () => { segar(); segarHitung(); simpanDraf(); if (item === draf.item.at(-1) && (item.nama || item.harga)) { draf.item.push(barisKosong()); $("baris").append(buatBaris(draf.item.at(-1), draf.item.length - 1)); } };
+  qty.oninput = () => { qty.removeAttribute("aria-invalid"); item.qty = bacaDesimal(qty.value); ubah(); };
+  sat.oninput = () => { item.satuan = sat.value; ubah(); };
+  nama.oninput = () => {
+    nama.removeAttribute("aria-invalid"); item.nama = nama.value;
+    const lama = kamus.get(nama.value.trim().toLowerCase());
+    if (lama && item.harga === null) { // harga terakhir barang yang sama diisikan otomatis
+      item.harga = lama.harga; harga.value = fAngka(lama.harga);
+      if (!item.satuan) sat.value = item.satuan = lama.satuan;
+    }
+    if (item.nama && item.qty === null) { item.qty = 1; qty.value = "1"; }
+    ubah();
+  };
+  harga.oninput = () => { harga.removeAttribute("aria-invalid"); item.harga = formatUang(harga); ubah(); };
+  const hapus = el("button", {type: "button", class: "hapus", title: "Hapus baris", "aria-label": `Hapus baris ${idx + 1}`, onclick: () => {
+    draf.item.splice(draf.item.indexOf(item), 1);
+    if (!draf.item.length) draf.item.push(barisKosong());
+    simpanDraf(); isiBaris(); segarHitung(); $("tambah").focus();
+  }}, "×");
+  segar();
+  return el("div", {class: "brs", role: "group", "aria-label": `Baris ${idx + 1}`}, qty, sat, nama, harga, jml, hapus);
+}
+const isiBaris = () => $("baris").replaceChildren(...draf.item.map(buatBaris));
+let kamus = new Map();
+function segarKamus() {
+  kamus = new Map();
+  for (const n of db.nota) for (const i of n.item) kamus.set(i.nama.trim().toLowerCase(), i);
+  $("dlBarang").replaceChildren(...[...kamus.values()].slice(-500).map(i => el("option", {value: i.nama})));
+}
+function segarHitung() {
+  const aman = {...draf, item: draf.item.map(i => ({...i, qty: i.qty || 0})), diskon: draf.diskon || 0, ppn: draf.ppn || 0};
+  const h = hitung(aman);
+  $("oSub").textContent = rp(h.sub); $("oTotal").textContent = rp(h.total);
+  $("aksiTotal").textContent = rp(h.total);
+  $("terbilang").textContent = h.total ? "Terbilang: " + terbilang(h.total) : "";
+  $("lBayar").textContent = draf.metode === "Belum lunas" ? "Uang muka" : "Uang diterima";
+  $("bayar").placeholder = draf.metode === "Belum lunas" ? "0" : "Kosong = uang pas";
+  $("lKembali").textContent = h.sisa ? "Sisa tagihan" : "Kembali";
+  $("oKembali").textContent = rp(h.sisa || h.kembali); $("oKembali").classList.toggle("sisa", h.sisa > 0);
+}
+function isiForm() {
+  $("noNota").textContent = draf.no || nomorBaru().no;
+  $("tgl").value = draf.tgl; $("kepada").value = draf.kepada; $("telp").value = draf.telp; $("catatan").value = draf.catatan;
+  $("diskonJenis").value = draf.diskonJenis;
+  $("diskon").value = draf.diskon ? (draf.diskonJenis === "rp" ? fAngka(draf.diskon) : tulisDesimal(draf.diskon)) : "";
+  $("ppn").value = draf.ppn ? tulisDesimal(draf.ppn) : "";
+  $("ongkir").value = draf.ongkir ? fAngka(draf.ongkir) : ""; $("metode").value = draf.metode;
+  $("bayar").value = draf.bayar === null ? "" : fAngka(draf.bayar);
+  $("simpan").textContent = draf.id ? "Simpan perubahan" : "Simpan nota";
+  for (const id of ["tgl", "diskon", "ppn"]) $(id).removeAttribute("aria-invalid");
+  $("galat").hidden = true; isiBaris(); segarHitung();
+}
+for (const id of ["tgl", "kepada", "telp", "catatan", "metode"]) $(id).oninput = e => { e.target.removeAttribute("aria-invalid"); draf[id] = e.target.value; segarHitung(); simpanDraf(); };
+for (const id of ["ongkir", "bayar"]) $(id).oninput = e => { const v = formatUang(e.target); draf[id] = id === "ongkir" ? v || 0 : v; segarHitung(); simpanDraf(); };
+$("diskon").oninput = e => { e.target.removeAttribute("aria-invalid"); draf.diskon = draf.diskonJenis === "rp" ? formatUang(e.target) || 0 : bacaDesimal(e.target.value) ?? 0; segarHitung(); simpanDraf(); };
+$("diskonJenis").oninput = e => { draf.diskonJenis = e.target.value; draf.diskon = 0; $("diskon").value = ""; $("diskon").removeAttribute("aria-invalid"); segarHitung(); simpanDraf(); };
+$("ppn").oninput = e => { e.target.removeAttribute("aria-invalid"); draf.ppn = bacaDesimal(e.target.value) ?? 0; segarHitung(); simpanDraf(); };
+$("tambah").onclick = () => { draf.item.push(barisKosong()); isiBaris(); $("baris").lastChild.querySelector(".f-nama").focus(); };
+// Enter berpindah ke isian berikutnya, supaya nota tidak tersimpan tanpa sengaja.
+$("fNota").addEventListener("keydown", e => {
+  if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+  e.preventDefault();
+  const semua = [...$("fNota").querySelectorAll("input,select,textarea")];
+  semua[semua.indexOf(e.target) + 1]?.focus();
+});
+function periksa() {
+  const salah = (inp, pesan) => { inp.setAttribute("aria-invalid", "true"); $("galat").textContent = pesan; $("galat").hidden = false; inp.focus(); return false; };
+  $("galat").hidden = true;
+  if (!/^\d{4}-\d\d-\d\d$/.test(draf.tgl)) return salah($("tgl"), "Isi tanggal nota.");
+  const baris = [...$("baris").children]; let ada = 0;
+  for (const [x, i] of draf.item.entries()) {
+    const f = c => baris[x].querySelector(c);
+    if (!i.nama.trim() && i.harga === null && i.qty === null) continue;
+    if (!i.nama.trim()) return salah(f(".f-nama"), `Isi nama barang di baris ${x + 1}, atau hapus barisnya.`);
+    if (!(i.qty > 0 && i.qty <= 1e6)) return salah(f(".f-qty"), `Isi banyaknya barang di baris ${x + 1} dengan angka lebih dari 0.`);
+    if (i.harga === null) return salah(f(".f-harga"), `Isi harga di baris ${x + 1}. Tulis 0 jika gratis.`);
+    ada++;
+  }
+  if (!ada) return salah(baris[0].querySelector(".f-nama"), "Isi minimal satu barang.");
+  if (!(draf.diskon >= 0) || (draf.diskonJenis === "persen" && draf.diskon > 100)) return salah($("diskon"), "Diskon harus berupa angka 0 sampai 100 persen.");
+  if (!(draf.ppn >= 0 && draf.ppn <= 100)) return salah($("ppn"), "PPN harus berupa angka 0 sampai 100.");
+  return true;
+}
+$("fNota").onsubmit = async e => {
+  e.preventDefault();
+  if ($("simpan").disabled || !periksa()) return;
+  const n = structuredClone(draf), baru = !draf.id;
+  n.item = n.item.filter(i => i.nama.trim()).map(i => ({...i, nama: i.nama.trim(), satuan: i.satuan.trim()}));
+  // Kunci dibuat sekali per draf, jadi mengirim ulang tidak menghasilkan nota ganda.
+  n.id = draf.id || draf.kunci;
+  $("fNota").inert = true;
+  const hasil = await sibuk($("simpan"), "Menyimpan…", async () => {
+    try { return await api("simpanNota", {nota: n, baru}); }
+    catch (e) {
+      $("galat").textContent = e.message + (e.kode === "JARINGAN" ? " Isian nota masih aman di perangkat ini." : ""); $("galat").hidden = false;
+      if (e.kode === "BENTROK" || e.kode === "HILANG") segarkanDiam(true);
+      throw e;
+    }
+  });
+  $("fNota").inert = false;
+  if (!hasil) return;
+  if (hasil.nomor) db.toko.nomor = hasil.nomor;
+  const jadi = gantiNota(hasil.nota);
+  hapusDraf(); draf = notaKosong(); isiForm();
+  bukaNota(jadi.id, `Nota ${jadi.no} tersimpan`);
+};async function bolehGanti() {
+  return !kotor || tanya("Buang nota yang sedang ditulis?", "Isian yang belum disimpan akan hilang.", "Buang isian");
+}
+async function mulai(n) {
+  if (!await bolehGanti()) return false;
+  hapusDraf(); draf = n; isiForm(); buka("buat"); return true;
+}
+for (const b of document.querySelectorAll("[data-baru]")) b.onclick = async () => { if (await mulai(notaKosong())) $("kepada").focus(); };
+
+/* ---------- Pratinjau nota ---------- */
+let aktif = null;
+for (const id of ["kertas", "tKertas"]) $(id).append(...Object.entries(KERTAS).map(([v, l]) => el("option", {value: v}, l)));
+function bukaNota(id, judul) {
+  aktif = db.nota.find(n => n.id === id);
+  if (!aktif) return kabar("Nota ini sudah dihapus.");
+  $("aHapus").hidden = !admin();
+  $("dlgJudul").textContent = judul || "Nota " + aktif.no;
+  $("kertas").value = db.toko.kertas;
+  isiModel(); $("dlgNota").showModal(); segarLihat();
+  $("lihat").scrollTop = 0; $("aCetak").focus();
+}
+function isiModel() {
+  const k = $("kertas").value;
+  $("model").replaceChildren(...Object.entries(modelUntuk(k)).map(([v, l]) => el("option", {value: v}, l)));
+  $("model").value = modelBawaan(k);
+}
+const segarLihat = () => pasang($("lihat"), buatStruk(aktif, $("kertas").value, db.toko, $("model").value));
+$("kertas").onchange = () => { if (!Object.hasOwn(modelUntuk($("kertas").value), $("model").value)) isiModel(); segarLihat(); };
+$("model").onchange = segarLihat;
+$("aTutup").onclick = () => $("dlgNota").close();
+$("dlgNota").onclick = e => { if (e.target === $("dlgNota")) { const r = e.target.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) e.target.close(); } };
+$("aCetak").onclick = () => cetak(aktif, $("kertas").value, $("model").value);
+$("aWa").onclick = () => {
+  let no = aktif.telp.replace(/\D/g, "");
+  if (no.startsWith("0")) no = "62" + no.slice(1); else if (no.startsWith("8")) no = "62" + no;
+  window.open(`https://wa.me/${no}?text=${encodeURIComponent(pesanWa(aktif))}`, "_blank", "noopener");
+};
+$("aUbah").onclick = async () => { const n = structuredClone(aktif); $("dlgNota").close(); await mulai(n); };
+$("aSalin").onclick = async () => {
+  const n = {...structuredClone(aktif), id: "", no: "", tgl: hariIni(), bayar: null, dibuat: "", versi: 1, kunci: idAcak()};
+  $("dlgNota").close(); if (await mulai(n)) simpanDraf();
+};
+$("aHapus").onclick = () => sibuk($("aHapus"), "Menghapus…", async () => {
+  const n = aktif;
+  await api("hapusNota", {id: n.id});
+  urutanUbah++; db.nota = db.nota.filter(a => a.id !== n.id);
+  if (draf.id === n.id) { hapusDraf(); draf = notaKosong(); isiForm(); }
+  $("dlgNota").close(); segarKamus(); segarRiwayat();
+  kabar(`Nota ${n.no} dihapus.`, "Urungkan", async () => {
+    try { const r = await api("kembalikanNota", {id: n.id}); gantiNota({...n, versi: r.versi}); segarRiwayat(); kabar(`Nota ${n.no} dikembalikan.`); }
+    catch (e) { tampilGalat(e); }
+  });
+});
+/* ---------- Halaman: riwayat ---------- */
+let batas = 50;
+function saring() {
+  const q = $("cari").value.trim().toLowerCase(), a = $("dari").value, b = $("sampai").value, s = $("status").value;
+  return db.nota.filter(n => (!a || n.tgl >= a) && (!b || n.tgl <= b) && (!s || (s === "sisa") === hitung(n).sisa > 0)
+    && (!q || [n.no, n.kepada, ...n.item.map(i => i.nama)].some(x => x.toLowerCase().includes(q))))
+    .sort((x, y) => y.tgl.localeCompare(x.tgl) || y.dibuat.localeCompare(x.dibuat) || y.no.localeCompare(x.no));
+}
+function segarRiwayat() {
+  const l = saring(), total = l.reduce((a, n) => a + hitung(n).total, 0), sisa = l.reduce((a, n) => a + hitung(n).sisa, 0);
+  $("ringkas").textContent = l.length ? `${fAngka(l.length)} nota dengan total ${rp(total)}.` + (sisa ? ` Belum dibayar ${rp(sisa)}.` : "") : "";
+  $("daftar").replaceChildren(...l.slice(0, batas).map(n => {
+    const h = hitung(n);
+    return el("li", {}, el("button", {onclick: () => bukaNota(n.id)},
+      el("span", {}, el("b", {}, n.no), el("small", {}, fTanggal(n.tgl))),
+      el("span", {class: "nama"}, n.kepada || "Tanpa nama pembeli", el("small", {}, n.item.slice(0, 3).map(i => i.nama).join(", ") + (n.item.length > 3 ? `, dan ${n.item.length - 3} lainnya` : ""))),
+      el("span", {class: "angka"}, rp(h.total), h.sisa ? el("small", {class: "sisa"}, "Sisa " + rp(h.sisa)) : el("small", {}, "Lunas"))));
+  }));
+  $("rentang").hidden = !mulaiMuat;
+  if (mulaiMuat) $("rentang").firstChild.textContent = `Yang dimuat: nota sejak ${fTanggal(mulaiMuat)} dan semua yang belum lunas.`;
+  $("lagi").hidden = l.length <= batas; $("csv").disabled = !l.length;
+  $("kosong").hidden = l.length > 0;
+  const ada = db.nota.length > 0, k = $("kosong");
+  k.firstChild.textContent = ada ? "Tidak ada nota yang cocok dengan pencarian ini." : "Belum ada nota. Nota yang disimpan akan muncul di sini.";
+  k.lastChild.textContent = ada ? "Hapus pencarian" : "Buat nota pertama";
+  k.lastChild.onclick = () => { if (!ada) return buka("buat"); for (const i of ["cari", "dari", "sampai", "status"]) $(i).value = ""; segarRiwayat(); };
+}
+for (const i of ["cari", "dari", "sampai", "status"]) $(i).oninput = () => { batas = 50; segarRiwayat(); };
+$("segarkan").onclick = () => sibuk($("segarkan"), "Memuat…", async () => { await muat(); segarData(); kabar("Riwayat sudah terbaru."); });
+$("muatSemua").onclick = () => sibuk($("muatSemua"), "Memuat…", async () => { await muat(""); segarData(); });
+// Tanggal yang lebih lama dari data termuat diambil dulu dari server.
+$("dari").onchange = () => { const t = $("dari").value; if (t && mulaiMuat && t < mulaiMuat) sibuk($("muatSemua"), "Memuat…", async () => { await muat(t); segarData(); }); };
+$("lagi").onclick = () => { batas += 50; segarRiwayat(); };
+$("csv").onclick = () => {
+  // Awalan kutip mencegah teks dijalankan sebagai rumus oleh Excel.
+  const sel = v => typeof v === "number" ? String(v).replace(".", ",") : `"${(/^[=+\-@\t\r]/.test(v) ? "'" + v : v).replace(/"/g, '""')}"`;
+  const brs = [["Nomor", "Tanggal", "Pembeli", "Barang", "Subtotal", "Diskon", "PPN", "Ongkir/biaya lain", "Total", "Pembayaran", "Sisa tagihan"]];
+  for (const n of saring()) { const h = hitung(n); brs.push([n.no, n.tgl, n.kepada, n.item.map(i => `${fAngka(i.qty)} ${i.satuan} ${i.nama}`.replace(/\s+/g, " ")).join("; "), h.sub, h.diskon, h.pajak, n.ongkir, h.total, n.metode, h.sisa]); }
+  unduh(`riwayat-nota-${hariIni()}.csv`, "\ufeff" + brs.map(r => r.map(sel).join(";")).join("\r\n"), "text/csv;charset=utf-8");
+};
+
+/* ---------- Halaman: atur toko ---------- */
+let logoBaru = "", tokoKotor = false, kertasContoh = "", jamGaleri;
+const GALERI = [["galModel", "model", MODEL, "A5"], ["galModelStruk", "modelStruk", MODEL_STRUK, "mm80"]];
+for (const [id, nama, daftar, kertas] of GALERI) $(id).append(...Object.entries(daftar).map(([v, l]) =>
+  el("label", {}, el("div", {class: "mini", "aria-hidden": "true"}), el("input", {type: "radio", name: nama, value: v, onchange: () => {
+    // Contoh besar ikut menampilkan jenis kertas dari model yang baru dipilih.
+    kertasContoh = $("tKertas").value.startsWith("mm") === (nama === "modelStruk") ? "" : kertas; segarContoh();
+  }}), l)));
+const modelTerpilih = nama => $("fToko").elements[nama].value;
+const contohNota = t => ({...CONTOH, no: t.awalan + String(t.nomor).padStart(4, "0"), ppn: t.ppn});
+function segarGaleri() {
+  const t = bacaToko();
+  for (const [id, , , kertas] of GALERI) for (const l of $(id).children) {
+    const kotak = l.querySelector(".mini"), s = buatStruk(contohNota(t), kertas, t, l.querySelector("input").value);
+    if (!s.classList.contains("m-minimalis")) s.style.setProperty("--ink", warnaTinta(t.warna));
+    kotak.replaceChildren(s); s.style.transform = `scale(${kotak.clientWidth / s.offsetWidth})`;
+  }
+}
+const CONTOH = {id: "x", tgl: hariIni(), kepada: "Ibu Sari", telp: "", catatan: "", diskonJenis: "rp", diskon: 0, ongkir: 0, metode: "Tunai", bayar: 100000,
+  item: [{qty: 5, satuan: "kg", nama: "Beras", harga: 15000}, {qty: 2, satuan: "pcs", nama: "Sabun mandi", harga: 4500}]};
+function isiToko() {
+  const t = db.toko; logoBaru = t.logo; tokoKotor = false;
+  $("tNama").value = t.nama === TOKO_AWAL.nama ? "" : t.nama; $("tNama").placeholder = TOKO_AWAL.nama;
+  $("tSlogan").value = t.slogan; $("tAlamat").value = t.alamat; $("tTelp").value = t.telp;
+  $("tWarna").value = t.warna; $("tPesan").value = t.pesan; $("tAwalan").value = t.awalan; $("tNomor").value = t.nomor; $("tPpn").value = t.ppn; $("tKertas").value = t.kertas; kertasContoh = "";
+  for (const [, nama] of GALERI) $("fToko").elements[nama].value = t[nama];
+  segarContoh();
+}
+const bacaToko = () => rapikanToko({nama: $("tNama").value.trim(), slogan: $("tSlogan").value.trim(), alamat: $("tAlamat").value.trim(), telp: $("tTelp").value.trim(),
+  logo: logoBaru, warna: $("tWarna").value, pesan: $("tPesan").value.trim(), awalan: $("tAwalan").value.trim(), nomor: Number($("tNomor").value), ppn: Number($("tPpn").value), kertas: $("tKertas").value, model: modelTerpilih("model"), modelStruk: modelTerpilih("modelStruk")});
+function segarContoh() {
+  const t = bacaToko();
+  $("logoKotak").replaceChildren(logoBaru ? el("img", {src: logoBaru, alt: "Logo toko"}) : "Belum ada logo");
+  $("hapusLogo").hidden = !logoBaru;
+  const s = buatStruk(contohNota(t), kertasContoh || t.kertas, t);
+  if (!s.classList.contains("m-minimalis")) s.style.setProperty("--ink", warnaTinta(t.warna));
+  pasang($("contoh"), s);
+  clearTimeout(jamGaleri); jamGaleri = setTimeout(() => { if (halaman === "atur") segarGaleri(); }, 150);
+}
+$("fToko").addEventListener("input", e => { if (e.target.type === "file") return; tokoKotor = true; segarContoh(); });
+$("tKertas").addEventListener("change", () => { kertasContoh = ""; segarContoh(); });
+$("pilihLogo").onclick = () => $("fileLogo").click();
+$("hapusLogo").onclick = () => { logoBaru = ""; tokoKotor = true; segarContoh(); };
+// Mengecilkan logo sampai muat di satu sel Google Sheets (batas 50.000 karakter).
+async function kecilkanLogo(src) {
+  const img = new Image(); img.src = src; await img.decode();
+  for (const maks of [400, 320, 256, 200, 160, 120, 80]) {
+    const k = Math.min(1, maks / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = el("canvas", {width: Math.max(1, Math.round(img.naturalWidth * k)), height: Math.max(1, Math.round(img.naturalHeight * k))});
+    const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, c.width, c.height);
+    for (const [tipe, mutu] of [["image/png"], ["image/webp", .9]]) { const d = c.toDataURL(tipe, mutu); if (d.length <= 45000) return d; }
+  }
+  throw new Error("Logo terlalu besar");
+}
+$("fileLogo").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > 15e6) return kabar("Pilih gambar JPG, PNG, atau WebP di bawah 15 MB.");
+  const url = URL.createObjectURL(f);
+  try {
+    logoBaru = await kecilkanLogo(url); tokoKotor = true; segarContoh();
+    kabar("Logo terpasang di contoh. Tekan Simpan pengaturan untuk memakainya.");
+  } catch (x) { kabar("Gambar tidak bisa dibuka. Coba file lain."); }
+  finally { URL.revokeObjectURL(url); }
+};
+async function kirimToko(t) {
+  const ppnLama = db.toko.ppn, r = await api("simpanToko", t);
+  urutanUbah++; db.toko = rapikanToko(r);
+  if (!kotor && !draf.id && draf.ppn === ppnLama) draf.ppn = db.toko.ppn;
+  segarIdentitas(); isiForm();
+}
+$("fToko").onsubmit = e => {
+  e.preventDefault();
+  if (!$("tNama").value.trim()) { $("tNama").value = ""; return $("tNama").reportValidity(); }
+  sibuk($("simpanToko"), "Menyimpan…", async () => { await kirimToko(bacaToko()); isiToko(); kabar("Pengaturan tersimpan."); });
+};$("cadang").onclick = () => sibuk($("cadang"), "Menyiapkan…", async () => {
+  if (mulaiMuat) { await muat(""); segarData(); }
+  unduh(`cadangan-nota-${hariIni()}.json`, JSON.stringify({aplikasi: "nota-toko", versi: 1, ...db}), "application/json");
+});$("pulih").onclick = () => $("filePulih").click();
+$("filePulih").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  let d;
+  try { d = JSON.parse(await f.text()); } catch (x) {}
+  if (!d || d.aplikasi !== "nota-toko" || !Array.isArray(d.nota)) return kabar("File ini bukan cadangan dari aplikasi nota.");
+  const b = rapikanDb(d);
+  const tokoKosong = db.toko.nama === TOKO_AWAL.nama;
+  if (!await tanya("Tambahkan nota dari cadangan?", `Cadangan berisi ${b.nota.length} nota dari ${b.toko.nama}. Nota yang sudah ada di server dilewati.` + (tokoKosong ? " Nama, logo, dan pengaturan toko juga diambil dari cadangan." : ""), "Tambahkan")) return;
+  await sibuk($("pulih"), "Menambahkan…", async () => {
+    let tambah = 0, lewat = 0;
+    for (let i = 0; i < b.nota.length; i += 200) { const r = await api("impor", {nota: b.nota.slice(i, i + 200)}); tambah += r.ditambah; lewat += r.dilewati; urutanUbah++; }
+    if (tokoKosong) {
+      if (b.toko.logo) try { b.toko.logo = await kecilkanLogo(b.toko.logo); } catch (x) { b.toko.logo = ""; }
+      await kirimToko(b.toko);
+    }
+    await muat(""); segarData(); isiToko();
+    kabar(`${tambah} nota ditambahkan` + (lewat ? `, ${lewat} sudah ada dan dilewati.` : "."));
+  });
+};
+/* ---------- Navigasi dan awal ---------- */
+function segarIdentitas() {
+  const t = db.toko, awal = t.nama === TOKO_AWAL.nama;
+  document.documentElement.style.setProperty("--ink", warnaTinta(t.warna));
+  document.title = awal ? "Nota Toko" : "Nota " + t.nama;
+  $("merek").replaceChildren(...(t.logo ? [el("img", {src: t.logo, alt: ""})] : []), el("b", {}, awal ? "Nota Toko" : t.nama));
+  $("kopToko").replaceChildren(...(t.logo ? [el("img", {src: t.logo, alt: "Logo " + t.nama})] : []),
+    el("div", {}, el("h1", {}, t.nama), t.slogan && el("p", {}, t.slogan), t.alamat && el("p", {}, t.alamat), t.telp && el("p", {}, "Telp/WA: " + t.telp),
+      awal && admin() ? el("button", {type: "button", class: "tautan", onclick: () => buka("atur")}, "Atur nama dan logo toko") : null));
+}
+// Memperbarui tampilan dari data server tanpa menyentuh nota yang sedang ditulis.
+function segarData() {
+  segarIdentitas(); segarKamus(); segarRiwayat();
+  if (!draf.no) $("noNota").textContent = nomorBaru().no;
+  document.querySelector("nav [data-hal=atur]").hidden = !admin();
+  $("akun").firstChild.textContent = `Masuk sebagai ${saya.nama} (${admin() ? "admin" : "kasir"}).`;
+  if (halaman === "atur") { if (!admin()) buka("buat"); else if (!tokoKotor) isiToko(); }
+}
+const HALAMAN = ["masuk", "muat", "buat", "riwayat", "atur"];
+function tampilkan(h) {
+  for (const x of HALAMAN) $("hal-" + x).hidden = x !== h;
+  const tamu = h === "masuk" || h === "muat";
+  document.documentElement.classList.toggle("tamu", tamu); $("akun").hidden = tamu;
+}
+let halaman = "buat";
+async function buka(h) {
+  if (halaman === "atur" && h !== "atur" && tokoKotor) {
+    if (!await tanya("Tinggalkan tanpa menyimpan?", "Perubahan pengaturan toko belum disimpan.", "Tinggalkan")) return;
+    tokoKotor = false;
+  }
+  halaman = h;
+  tampilkan(h);
+  for (const b of document.querySelectorAll("nav button")) b.dataset.hal === h ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
+  if (h === "riwayat") { segarRiwayat(); segarkanDiam(); }
+  if (h === "atur") isiToko();
+  scrollTo(0, 0);
+}
+for (const b of document.querySelectorAll("nav button")) b.onclick = () => buka(b.dataset.hal);
+// Pratinjau dihitung ulang saat layar diputar atau jendela diubah ukurannya.
+let jamUkur;
+addEventListener("resize", () => {
+  clearTimeout(jamUkur);
+  jamUkur = setTimeout(() => { if (halaman === "atur") segarContoh(); if ($("dlgNota").open) segarLihat(); }, 120);
+});
+addEventListener("beforeunload", e => { if (tokoKotor) e.preventDefault(); });
+// Kasir lain bisa menambah nota, jadi data diperbarui diam-diam bila sudah lebih dari satu menit.
+let sedangSegar = false;
+async function segarkanDiam(paksa) {
+  if (!token || !waktuMuat || sedangSegar || document.hidden || (!paksa && Date.now() - waktuMuat < 60000)) return;
+  sedangSegar = true;
+  try { await muat(); segarData(); } catch (e) { if (e.kode === "SESI") tampilGalat(e); }
+  finally { sedangSegar = false; }
+}
+document.addEventListener("visibilitychange", () => segarkanDiam());
+
+/* ---------- Masuk dan keluar ---------- */
+function keLogin(pesan) {
+  simpanToken(""); waktuMuat = 0; db = rapikanDb(null); saya = {nama: "", peran: ""}; tokoKotor = false;
+  for (const d of document.querySelectorAll("dialog[open]")) d.close();
+  $("daftar").replaceChildren(); $("dlBarang").replaceChildren(); $("lihat").replaceChildren(); $("cetak").replaceChildren();
+  segarIdentitas(); halaman = "buat"; tampilkan("masuk");
+  $("mGalat").textContent = pesan || ""; $("mGalat").hidden = !pesan;
+  $("mSandi").value = ""; $("mPengguna").focus();
+}
+$("fMasuk").onsubmit = async e => {
+  e.preventDefault(); $("mGalat").hidden = true;
+  const ok = await sibuk($("mTombol"), "Memeriksa…", async () => {
+    try { simpanToken((await api("masuk", {pengguna: $("mPengguna").value.trim(), sandi: $("mSandi").value})).token); return true; }
+    catch (x) { $("mGalat").textContent = x.message; $("mGalat").hidden = false; }
+  });
+  $("mSandi").value = "";
+  if (ok) mulaiAplikasi();
+};
+$("keluar").onclick = async () => {
+  if (!await bolehGanti()) return;
+  hapusDraf(); draf = notaKosong();
+  api("keluar").catch(() => {}); keLogin();
+};
+async function mulaiAplikasi() {
+  tampilkan("muat"); $("muatPesan").textContent = "Memuat data toko…"; $("muatLagi").hidden = true;
+  try { await muat(tanggalLalu(90)); }
+  catch (e) {
+    if (e.kode === "SESI") return keLogin(e.message);
+    $("muatPesan").textContent = e.message; $("muatLagi").hidden = false; return;
+  }
+  if (!kotor) draf = notaKosong();
+  segarData(); isiForm(); buka("buat");
+}
+$("muatLagi").onclick = mulaiAplikasi;
+
+segarIdentitas();
+if (!URL_SAH) { tampilkan("muat"); $("muatPesan").textContent = "Alamat server belum diisi. Buka config.js, lalu tempel URL web app dari Apps Script yang berakhiran /exec."; }
+else if (token) mulaiAplikasi();
+else keLogin();
+</script>
+</body>
+</html>

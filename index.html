@@ -62,7 +62,9 @@ textarea.kotak{min-height:76px;resize:vertical}
 .kop-toko p{margin:4px 0 0;font-size:.92rem;white-space:pre-line;overflow-wrap:anywhere}
 .tautan{border:0;background:none;padding:6px 0;min-height:44px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-weight:600}
 .kop-data{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center}
-.kop-data output{font-weight:700;color:var(--ink);font-size:1.1rem;overflow-wrap:anywhere}
+#noNota{font-weight:700;color:var(--ink);font-size:1.1rem}
+.no-info{grid-column:2;padding-left:4px;color:var(--redup);font-size:.875rem;line-height:1.35}
+.no-info .tautan{display:block;text-align:left}
 .garis{width:100%;min-width:0;border:0;border-bottom:1px solid #8693aa;background:transparent;padding:6px 4px;min-height:44px;border-radius:0}
 .garis:hover{background:#f3f6fb}
 .garis:focus{outline:0;background:#eaf0fb;box-shadow:inset 0 -2px var(--ink)}
@@ -395,7 +397,8 @@ main{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env
     <div class="kop">
       <div class="kop-toko" id="kopToko"></div>
       <div class="kop-data">
-        <span>Nota no.</span><output id="noNota"></output>
+        <label for="noNota">Nota no.</label><input class="garis" id="noNota" maxlength="30" autocapitalize="characters" spellcheck="false" aria-describedby="noTeks">
+        <div class="no-info"><span id="noTeks"></span><button type="button" class="tautan" id="noAsal" hidden></button></div>
         <label for="tgl">Tanggal</label><input class="garis" type="date" id="tgl" required>
         <label for="kepada">Kepada</label><input class="garis" id="kepada" maxlength="80" placeholder="Nama pembeli">
         <label for="telp">No. WA</label><input class="garis" id="telp" type="tel" maxlength="20" placeholder="Boleh kosong">
@@ -663,10 +666,12 @@ function gantiNota(n) {
   if (x >= 0) db.nota[x] = n; else db.nota.push(n);
   segarKamus(); return n;
 }
+// Nomor dibandingkan tanpa membedakan huruf besar dan kecil.
+const rapiNo = v => v.replace(/\s+/g, " ").trim(), kunciNo = v => rapiNo(v).toLowerCase();
 function nomorBaru(d = db) {
-  const ada = new Set(d.nota.map(n => n.no));
+  const ada = new Set(d.nota.map(n => kunciNo(n.no)));
   let i = d.toko.nomor;
-  while (ada.has(d.toko.awalan + String(i).padStart(4, "0"))) i++;
+  while (ada.has(kunciNo(d.toko.awalan + String(i).padStart(4, "0")))) i++;
   return {no: d.toko.awalan + String(i).padStart(4, "0"), i};
 }
 const jumlahItem = i => Math.round((i.qty || 0) * (i.harga || 0));
@@ -840,8 +845,29 @@ function segarHitung() {
   $("lKembali").textContent = h.sisa ? "Sisa tagihan" : "Kembali";
   $("oKembali").textContent = rp(h.sisa || h.kembali); $("oKembali").classList.toggle("sisa", h.sisa > 0);
 }
+// draf.no kosong berarti nomor otomatis. Untuk nota tersimpan, nomor asal adalah nomor yang sudah tercatat.
+const nomorAsal = () => draf.id ? db.nota.find(n => n.id === draf.id)?.no || "" : nomorBaru().no;
+function segarNo() {
+  const asal = nomorAsal(), inp = $("noNota"), ganti = !!draf.no && draf.no !== asal;
+  if (document.activeElement !== inp) inp.value = draf.no || asal;
+  $("noTeks").textContent = ganti ? (draf.id ? "Nomor diganti" : "Nomor manual") : draf.id ? "Ketik untuk mengganti nomor" : "Otomatis, ketik untuk mengganti";
+  $("noAsal").hidden = !ganti || !asal;
+  $("noAsal").textContent = draf.id ? `Kembalikan ${asal}` : `Pakai otomatis (${asal})`;
+}
+$("noNota").oninput = e => {
+  const v = rapiNo(e.target.value);
+  e.target.removeAttribute("aria-invalid");
+  draf.no = !draf.id && v === nomorAsal() ? "" : v;
+  segarNo(); simpanDraf();
+};
+// Isian yang dikosongkan kembali ke nomor asal.
+$("noNota").onblur = () => { if (draf.id && !draf.no) draf.no = nomorAsal(); $("noNota").value = draf.no || nomorAsal(); segarNo(); };
+$("noAsal").onclick = () => {
+  draf.no = draf.id ? nomorAsal() : ""; $("noNota").removeAttribute("aria-invalid"); $("galat").hidden = true;
+  $("noNota").value = draf.no || nomorAsal(); segarNo(); simpanDraf(); $("noNota").focus();
+};
 function isiForm() {
-  $("noNota").textContent = draf.no || nomorBaru().no;
+  segarNo();
   $("tgl").value = draf.tgl; $("kepada").value = draf.kepada; $("telp").value = draf.telp; $("catatan").value = draf.catatan;
   $("diskonJenis").value = draf.diskonJenis;
   $("diskon").value = draf.diskon ? (draf.diskonJenis === "rp" ? fAngka(draf.diskon) : tulisDesimal(draf.diskon)) : "";
@@ -849,7 +875,7 @@ function isiForm() {
   $("ongkir").value = draf.ongkir ? fAngka(draf.ongkir) : ""; $("metode").value = draf.metode;
   $("bayar").value = draf.bayar === null ? "" : fAngka(draf.bayar);
   $("simpan").textContent = draf.id ? "Simpan perubahan" : "Simpan nota";
-  for (const id of ["tgl", "diskon", "ppn"]) $(id).removeAttribute("aria-invalid");
+  for (const id of ["noNota", "tgl", "diskon", "ppn"]) $(id).removeAttribute("aria-invalid");
   $("galat").hidden = true; isiBaris(); segarHitung();
 }
 for (const id of ["tgl", "kepada", "telp", "catatan", "metode"]) $(id).oninput = e => { e.target.removeAttribute("aria-invalid"); draf[id] = e.target.value; segarHitung(); simpanDraf(); };
@@ -868,6 +894,10 @@ $("fNota").addEventListener("keydown", e => {
 function periksa() {
   const salah = (inp, pesan) => { inp.setAttribute("aria-invalid", "true"); $("galat").textContent = pesan; $("galat").hidden = false; inp.focus(); return false; };
   $("galat").hidden = true;
+  if (draf.no && kunciNo(draf.no) !== kunciNo(nomorAsal())) {
+    const kembar = db.nota.find(n => n.id !== draf.id && n.id !== draf.kunci && kunciNo(n.no) === kunciNo(draf.no));
+    if (kembar) return salah($("noNota"), `Nomor ${kembar.no} sudah dipakai nota ${fTanggal(kembar.tgl)}${kembar.kepada ? " untuk " + kembar.kepada : ""}. Ketik nomor lain.`);
+  }
   if (!/^\d{4}-\d\d-\d\d$/.test(draf.tgl)) return salah($("tgl"), "Isi tanggal nota.");
   const baris = [...$("baris").children]; let ada = 0;
   for (const [x, i] of draf.item.entries()) {
@@ -890,22 +920,26 @@ $("fNota").onsubmit = async e => {
   n.item = n.item.filter(i => i.nama.trim()).map(i => ({...i, nama: i.nama.trim(), satuan: i.satuan.trim()}));
   // Kunci dibuat sekali per draf, jadi mengirim ulang tidak menghasilkan nota ganda.
   n.id = draf.id || draf.kunci;
+  let nomorSalah = false;
   $("fNota").inert = true;
   const hasil = await sibuk($("simpan"), "Menyimpan…", async () => {
     try { return await api("simpanNota", {nota: n, baru}); }
     catch (e) {
       $("galat").textContent = e.message + (e.kode === "JARINGAN" ? " Isian nota masih aman di perangkat ini." : ""); $("galat").hidden = false;
+      nomorSalah = e.kode === "NOMOR";
       if (e.kode === "BENTROK" || e.kode === "HILANG") segarkanDiam(true);
       throw e;
     }
   });
   $("fNota").inert = false;
+  if (nomorSalah) { $("noNota").setAttribute("aria-invalid", "true"); $("noNota").focus(); }
   if (!hasil) return;
   if (hasil.nomor) db.toko.nomor = hasil.nomor;
   const jadi = gantiNota(hasil.nota);
   hapusDraf(); draf = notaKosong(); isiForm();
   bukaNota(jadi.id, `Nota ${jadi.no} tersimpan`);
-};async function bolehGanti() {
+};
+async function bolehGanti() {
   return !kotor || tanya("Buang nota yang sedang ditulis?", "Isian yang belum disimpan akan hilang.", "Buang isian");
 }
 async function mulai(n) {
@@ -1111,7 +1145,7 @@ function segarIdentitas() {
 // Memperbarui tampilan dari data server tanpa menyentuh nota yang sedang ditulis.
 function segarData() {
   segarIdentitas(); segarKamus(); segarRiwayat();
-  if (!draf.no) $("noNota").textContent = nomorBaru().no;
+  segarNo();
   document.querySelector("nav [data-hal=atur]").hidden = !admin();
   $("akun").firstChild.textContent = `Masuk sebagai ${saya.nama} (${admin() ? "admin" : "kasir"}).`;
   if (halaman === "atur") { if (!admin()) buka("buat"); else if (!tokoKotor) isiToko(); }
